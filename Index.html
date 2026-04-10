@@ -1,0 +1,1767 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MINE-JS ULTIMATE - The Final Perfect</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/simplex-noise/2.4.0/simplex-noise.min.js"></script>
+<script>
+var isSSprint = false;
+window.addEventListener('keydown', function(e) { if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') isSSprint = true; });
+window.addEventListener('keyup', function(e) { if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') isSSprint = false; });
+</script>
+<style>
+body { margin: 0; overflow: hidden; font-family: 'Minecraft', 'Segoe UI', sans-serif; background-color: #87ceeb; user-select: none; }
+#crosshair { position: absolute; top: 50%; left: 50%; width: 16px; height: 16px; transform: translate(-50%, -50%); pointer-events: none; z-index: 5; }
+#crosshair .h { position: absolute; top: 6px; left: 0; width: 16px; height: 4px; background: #d2d2d2; border: 1px solid #000; box-sizing: border-box; border-left: 2px solid #000; border-right: 2px solid #000; }
+#crosshair .v { position: absolute; top: 0; left: 6px; width: 4px; height: 16px; background: #d2d2d2; border: 1px solid #000; box-sizing: border-box; border-top: 2px solid #000; border-bottom: 2px solid #000; }
+#crosshair .c { position: absolute; top: 6px; left: 6px; width: 4px; height: 4px; background: #d2d2d2; }
+#ui { position: absolute; top: 10px; left: 10px; color: white; text-shadow: 2px 2px 0 #3f3f3f; pointer-events: none; z-index: 10; }
+#title-screen, #pause-screen, #death-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,0.6); z-index: 20; pointer-events: auto; }
+#pause-screen { display: none; }
+#death-screen { background: rgba(150, 0, 0, 0.4); display: none; z-index: 30; }
+.death-title { font-size: 48px; color: white; text-shadow: 4px 4px 0 #000; margin-bottom: 10px; }
+.death-subtitle { font-size: 16px; color: #ffff55; text-shadow: 2px 2px 0 #000; margin-bottom: 30px; }
+.mc-button { width: 400px; height: 40px; background-color: #c6c6c6; border: 2px solid #000; box-shadow: inset 2px 2px 0px #fff, inset -2px -2px 0px #555; color: #fff; text-shadow: 2px 2px 0px #3f3f3f; font-size: 16px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-sizing: border-box; margin-bottom: 8px; pointer-events: auto; }
+.mc-button:hover { border-color: #fff; background-color: #6d84d6; box-shadow: inset 2px 2px 0px #9dafed, inset -2px -2px 0px #4b5ea3; }
+.mc-button.half { width: 196px; margin-bottom: 0; }
+.mc-button.disabled { color: #a0a0a0; pointer-events: none; }
+.btn-row { display: flex; gap: 8px; width: 400px; margin-bottom: 8px; }
+.mc-logo { font-size: 80px; font-weight: bold; color: #fff; text-shadow: 4px 4px 0px #3f3f3f, 8px 8px 0px #000; margin-bottom: 60px; letter-spacing: 5px; }
+#hud-container { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 10; pointer-events: none; width: 340px; }
+#action-text { color: #ffff55; text-shadow: 2px 2px 0 #3f3f3f; font-size: 16px; opacity: 0; transition: opacity 0.5s; font-weight: bold; text-align: center; }
+#item-name-display { color: white; text-shadow: 2px 2px 0px #3f3f3f; font-size: 18px; font-weight: bold; opacity: 0; transition: opacity 0.3s; text-align: center; }
+#hud-bars { display: flex; justify-content: space-between; width: 100%; }
+#health-bar, #breath-bar { display: flex; gap: 0px; }
+#inventory { display: flex; gap: 2px; background-color: #b0b0b0; padding: 3px; border: 2px solid #555; box-shadow: 0 0 0 2px #000; pointer-events: auto; }
+@keyframes shakeHeart { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-1px, 1px); } 50% { transform: translate(1px, -1px); } 75% { transform: translate(-1px, -1px); } }
+.heart, .bubble { width: 15px; height: 15px; font-size: 14px; line-height: 15px; text-shadow: 2px 2px 0px #000; text-align: center; }
+.heart.shake { animation: shakeHeart 0.2s infinite; }
+.slot { width: 34px; height: 34px; background: #8b8b8b; box-shadow: inset 2px 2px 0 #373737, inset -2px -2px 0 #ffffff; display: flex; align-items: center; justify-content: center; position: relative; flex-shrink: 0; cursor: pointer; }
+.slot.active::after { content: ''; position: absolute; top: -4px; left: -4px; right: -4px; bottom: -4px; border: 4px solid #fff; box-shadow: 0 0 0 2px rgba(0,0,0,0.5), inset 0 0 0 2px rgba(0,0,0,0.5); z-index: 5; pointer-events: none; }
+.block-icon { width: 20px; height: 20px; border: 1px solid rgba(0,0,0,0.8); box-shadow: inset 2px 2px 0 rgba(255,255,255,0.4), inset -2px -2px 0 rgba(0,0,0,0.4); z-index: 2; pointer-events: none; }
+.item-count { position: absolute; bottom: -2px; right: 2px; color: white; font-size: 14px; text-shadow: 1px 1px 0 #000; font-weight: bold; pointer-events: none; z-index: 10; }
+#save-notice { position: absolute; top: 10px; right: 10px; color: #ffeb3b; text-shadow: 2px 2px 0 #3f3f3f; opacity: 0; transition: opacity 0.5s; z-index: 10; font-size: 14px; }
+#terminal-screen { display: none; position: absolute; bottom: 0; left: 0; width: 100%; height: 100%; z-index: 100; pointer-events: none; }
+#cmd-input { position: absolute; bottom: 0px; left: 0px; width: 100%; height: 40px; font-size: 16px; font-family: 'Minecraft', 'Segoe UI', sans-serif; background: rgba(0, 0, 0, 0.85); color: #fff; border: none; padding: 10px; outline: none; box-sizing: border-box; pointer-events: auto; text-shadow: 1px 1px 0 #000; z-index: 102; }
+#command-suggest { position: absolute; bottom: 40px; left: 0px; background: rgba(0, 0, 0, 0.85); color: #ccc; font-family: 'Minecraft', 'Segoe UI', sans-serif; font-size: 14px; padding: 0; border: none; display: none; z-index: 101; max-height: 220px; overflow-y: auto; box-sizing: border-box; pointer-events: auto; text-shadow: 1px 1px 0 #000; min-width: 400px; }
+#command-suggest::-webkit-scrollbar { width: 6px; } #command-suggest::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); } #command-suggest::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); }
+.suggest-item { padding: 6px 10px; cursor: pointer; } .suggest-item:hover { background: rgba(255,255,255,0.1); } .suggest-item.active { background: rgba(255,255,255,0.3); color: #fff; } .cmd-desc { color: #aaa; margin-left: 8px; font-size: 12px; }
+.guide-text { color: #55ffff; padding: 6px 10px; background: rgba(0,0,0,0.8); margin-bottom: 0; font-weight: normal; }
+/* === インベントリUI === */
+#inventory-screen, #chest-screen, #creative-screen { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 20; align-items: center; justify-content: center; pointer-events: auto; flex-direction: column; }
+.inv-panel { background: #c6c6c6; border: 4px solid #555; padding: 15px; box-shadow: inset 4px 4px 0 #fff; display: flex; flex-direction: column; gap: 10px; }
+.inv-grid { display: grid; grid-template-columns: repeat(9, 36px); gap: 2px; background: #8b8b8b; padding: 4px; box-shadow: inset 2px 2px 0 #373737, inset -2px -2px 0 #ffffff; }
+.inv-slot { width: 34px; height: 34px; background: #8b8b8b; box-shadow: inset 2px 2px 0 #373737, inset -2px -2px 0 #ffffff; display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; user-select: none; }
+.inv-slot:hover { background: #a0a0a0; }
+.inv-item-count { position: absolute; bottom: -2px; right: 2px; color: white; font-size: 14px; text-shadow: 1px 1px 0 #000; font-weight: bold; pointer-events: none; z-index: 10; }
+.recipe-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 2px solid #a0a0a0; }
+.recipe-req { font-size: 12px; color: #333; flex: 1; }
+.recipe-result { display: flex; align-items: center; gap: 10px; font-weight: bold; font-size: 14px; color: #000; width: 140px; }
+.craft-btn { padding: 4px 10px; background: #8b8b8b; border: 2px solid #000; color: white; cursor: pointer; font-family: 'Minecraft'; text-shadow: 1px 1px 0 #3f3f3f; box-shadow: inset 2px 2px 0 #fff, inset -2px -2px 0 #555; font-size: 14px; }
+.craft-btn:hover { background: #6d84d6; }
+.craft-btn.disabled { background: #555; color: #888; pointer-events: none; opacity: 0.6; }
+#cursor-item { position: absolute; pointer-events: none; z-index: 100; display: none; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; transform: translate(-50%, -50%); }
+</style>
+</head>
+<body>
+<div id="ui">
+<h3 style="margin:0; font-size:16px;">MINE-JS ULTIMATE</h3>
+<p style="margin:5px 0 0 0; font-size:14px;">FPS: <span id="fps-label">60</span> | バイオーム: <span id="biome-label">-</span></p>
+<p style="margin:5px 0 0 0; font-size:14px;">XYZ: <span id="pos-x">0</span> / <span id="pos-y">0</span> / <span id="pos-z">0</span> | 時刻: <span id="time-label">昼</span></p>
+</div>
+<div id="save-notice">World Saved...</div>
+<div id="crosshair"><div class="h"></div><div class="v"></div><div class="c"></div></div>
+<div id="terminal-screen"><div id="command-suggest"></div><input type="text" id="cmd-input" autocomplete="off" spellcheck="false" placeholder=""></div>
+<div id="inventory-screen">
+<div style="display:flex; flex-direction:column; align-items: flex-end;">
+<div class="mc-button half" style="margin-bottom:10px; height:30px;" onclick="closeAllScreens()">閉じる (E)</div>
+<div style="display:flex; gap:20px;">
+<div class="inv-panel" style="width: 360px; max-height: 480px; overflow-y:auto; padding: 10px;">
+<h2 style="margin: 0 0 10px 0; color:#333; font-size:16px; text-shadow: 1px 1px 0 #fff;">クラフト</h2>
+<div id="inv-crafting-list"></div>
+</div>
+<div class="inv-panel" style="width: 350px;">
+<h2 style="margin: 0 0 5px 0; color:#333; font-size:16px; text-shadow: 1px 1px 0 #fff;">インベントリ</h2>
+<div id="inv-main-grid" class="inv-grid" style="margin-bottom:10px;"></div>
+<div id="inv-hotbar-grid" class="inv-grid"></div>
+</div>
+</div>
+</div>
+</div>
+<div id="creative-screen">
+<div style="display:flex; flex-direction:column; align-items: flex-end;">
+<div class="mc-button half" style="margin-bottom:10px; height:30px;" onclick="closeAllScreens()">閉じる (E)</div>
+<div style="display:flex; gap:20px;">
+<div class="inv-panel" style="width: 380px; max-height: 480px; overflow-y:auto; padding: 10px;">
+<h2 style="margin: 0 0 10px 0; color:#333; font-size:16px; text-shadow: 1px 1px 0 #fff;">全アイテム</h2>
+<div id="creative-item-grid" class="inv-grid" style="grid-template-columns: repeat(9, 36px);"></div>
+</div>
+<div class="inv-panel" style="width: 350px;">
+<h2 style="margin: 0 0 5px 0; color:#333; font-size:16px; text-shadow: 1px 1px 0 #fff;">インベントリ</h2>
+<div id="creative-player-main" class="inv-grid" style="margin-bottom:10px;"></div>
+<div id="creative-player-hotbar" class="inv-grid"></div>
+</div>
+</div>
+</div>
+</div>
+<div id="chest-screen">
+<div style="display:flex; flex-direction:column; align-items: flex-end;">
+<div class="mc-button half" style="margin-bottom:10px; height:30px;" onclick="closeAllScreens()">閉じる (E)</div>
+<div class="inv-panel" style="width: 350px;">
+<h2 style="margin: 0 0 5px 0; color:#333; font-size:16px; text-shadow: 1px 1px 0 #fff;">チェスト</h2>
+<div id="chest-grid" class="inv-grid" style="margin-bottom:15px;"></div>
+<h2 style="margin: 0 0 5px 0; color:#333; font-size:16px; text-shadow: 1px 1px 0 #fff;">インベントリ</h2>
+<div id="chest-player-main" class="inv-grid" style="margin-bottom:10px;"></div>
+<div id="chest-player-hotbar" class="inv-grid"></div>
+</div>
+</div>
+</div>
+<div id="cursor-item"></div>
+<div id="title-screen">
+<div class="mc-logo">MINE-JS</div>
+<div id="btn-singleplayer" class="mc-button">Play World (Continue)</div>
+<div id="btn-newworld" class="mc-button" style="background-color: #5d994d;">Create New World</div>
+<div id="btn-deletesave" class="mc-button" style="background-color: #db4a37;">Delete Save Data</div>
+<div style="height: 16px;"></div>
+<div class="btn-row"><div class="mc-button half disabled">Options...</div><div class="mc-button half disabled">Quit Game</div></div>
+<div class="version-text">Mine-JS 10.0.0 (Oceans, Rivers, Flow Physics & Perfect Mobs)</div>
+<div style="margin-top: 20px; color: #bbb; text-shadow: 2px 2px 0 #3f3f3f; font-size: 12px; text-align: center;">
+[操作] W A S D:移動 | Space:ジャンプ | 左クリック:破壊・攻撃 | 右クリック:設置・使う<br>矢印(1-9): アイテム選択 | Eキー: インベントリ | Qキー: 投下 | Tキー: コマンド
+</div>
+</div>
+<div id="pause-screen">
+<h2 style="color: white; text-shadow: 2px 2px 0 #3f3f3f; margin-bottom: 40px; font-size: 20px; font-weight: normal;">Game menu</h2>
+<div id="btn-resume" class="mc-button">Back to Game</div><div style="height: 16px;"></div>
+<div class="btn-row"><div class="mc-button half disabled">Advancements</div><div class="mc-button half disabled">Statistics</div></div>
+<div class="btn-row"><div class="mc-button half disabled">Send Feedback</div><div class="mc-button half disabled">Report Bugs</div></div>
+<div style="height: 16px;"></div><div class="btn-row"><div class="mc-button half disabled">Options...</div><div class="mc-button half disabled">Open to LAN</div></div>
+<div style="height: 16px;"></div><div id="btn-quit" class="mc-button">Save and Quit to Title</div>
+</div>
+<div id="death-screen">
+<div class="death-title">死んでしまった！</div><div class="death-subtitle">スコア: 0</div>
+<div style="height: 30px;"></div><div id="btn-respawn" class="mc-button">リスポーン</div><div id="btn-title-from-death" class="mc-button">タイトル画面へ戻る</div>
+</div>
+<div id="hud-container">
+<div id="action-text"></div>
+<div id="item-name-display"></div>
+<div id="hud-bars"><div id="health-bar"></div><div id="breath-bar"></div></div>
+<div id="inventory"></div>
+</div>
+<script>
+const SAVE_VERSION = 8;
+const CHUNK_SIZE = 16;
+const CHUNK_HEIGHT = 128;
+const PLAYER_HEIGHT = 1.6;
+const GRAVITY = 28.0;
+const WATER_LEVEL = 64; 
+const MAX_INSTANCES = 30000;
+const HOTBAR_SIZE = 9;
+const MAIN_INV_SIZE = 27;
+const TOTAL_INV_SIZE = HOTBAR_SIZE + MAIN_INV_SIZE;
+let RENDER_DIST = 2;
+let JUMP_FORCE = 8.5;
+let isCreative = false;
+let spawnInvincibility = 0;
+
+const BLOCKS = [
+{ numId: 1, id: 'grass', name: '芝生ブロック', color: '#5d994d', sideColor: '#795548' },
+{ numId: 2, id: 'stone', name: '石', color: '#7a7a7a' },
+{ numId: 3, id: 'sand', name: '砂', color: '#d2b48c' },
+{ numId: 4, id: 'wood', name: '原木', color: '#6b5130' },
+{ numId: 5, id: 'tnt', name: 'TNT', color: '#db4a37' },
+{ numId: 6, id: 'glass', name: 'ガラス', color: '#ffffff', transparent: true, opacity: 0.3, isOpaque: false },
+{ numId: 7, id: 'water', name: '水源', color: '#3f76e4', transparent: true, opacity: 0.65, isOpaque: false, nonSelectable: true },
+{ numId: 11, id: 'snow', name: '雪ブロック', color: '#f0f8ff' },
+{ numId: 8, id: 'leaf', name: 'オークの葉', color: '#3a8738', transparent: true, isOpaque: false },
+{ numId: 9, id: 'cactus', name: 'サボテン', color: '#2d5a27', nonSelectable: true },
+{ numId: 10, id: 'bedrock', name: '岩盤', color: '#333333', unbreakable: true, nonSelectable: true },
+{ numId: 12, id: 'planks', name: '木材', color: '#a07a46' },
+{ numId: 13, id: 'cobblestone', name: '丸石', color: '#686868' },
+{ numId: 14, id: 'iron_block', name: '鉄ブロック', color: '#d8d8d8' },
+{ numId: 15, id: 'gold_block', name: '金ブロック', color: '#fcee4b' },
+{ numId: 16, id: 'diamond_block', name: 'ダイヤモンドブロック', color: '#4bedfc' },
+{ numId: 17, id: 'bricks', name: 'レンガ', color: '#b2503d' },
+{ numId: 19, id: 'dirt', name: '土', color: '#795548' },
+{ numId: 18, id: 'boat', name: 'ボート', color: '#c78b4a', nonPlaceable: true },
+{ numId: 20, id: 'water_bucket', name: '水バケツ', color: '#5555ff', nonPlaceable: true },
+{ numId: 21, id: 'door_item', name: 'ドア', color: '#6b4c2a', nonPlaceable: true },
+{ numId: 24, id: 'bed_dummy', name: 'ベッド(ダミー)', color: '#000', nonSelectable: true, isOpaque: false, transparent: true },
+{ numId: 25, id: 'bed', name: '赤いベッド', color: '#e62e2e', nonPlaceable: true },
+{ numId: 26, id: 'door_closed', name: 'ドア(閉)', color: '#000', nonSelectable: true, isOpaque: false, transparent: true },
+{ numId: 27, id: 'door_open', name: 'ドア(開)', color: '#000', nonSelectable: true, isOpaque: false, transparent: true },
+{ numId: 28, id: 'apple', name: 'リンゴ', color: '#ff3333', nonPlaceable: true, isItem: true },
+{ numId: 29, id: 'meat', name: '生肉', color: '#ff8888', nonPlaceable: true, isItem: true },
+{ numId: 30, id: 'stick', name: '棒', color: '#8b5a2b', nonPlaceable: true, isItem: true },
+{ numId: 31, id: 'wooden_sword', name: '木の剣', color: '#a07a46', nonPlaceable: true, isItem: true },
+{ numId: 32, id: 'stone_sword', name: '石の剣', color: '#7a7a7a', nonPlaceable: true, isItem: true },
+{ numId: 33, id: 'coal_ore', name: '石炭鉱石', color: '#555555' },
+{ numId: 34, id: 'torch', name: '松明', color: '#ffaa00', transparent: true, isOpaque: false, nonPlaceable: false },
+{ numId: 35, id: 'feather', name: '羽毛', color: '#ffffff', nonPlaceable: true, isItem: true },
+{ numId: 36, id: 'coal', name: '石炭', color: '#222222', nonPlaceable: true, isItem: true },
+{ numId: 37, id: 'iron_ore', name: '鉄鉱石', color: '#bca9a9' },
+{ numId: 38, id: 'iron_ingot', name: '鉄インゴット', color: '#d8d8d8', nonPlaceable: true, isItem: true },
+{ numId: 39, id: 'gold_ore', name: '金鉱石', color: '#fcee4b' },
+{ numId: 40, id: 'gold_ingot', name: '金インゴット', color: '#fcee4b', nonPlaceable: true, isItem: true },
+{ numId: 41, id: 'diamond_ore', name: 'ダイヤ鉱石', color: '#4bedfc' },
+{ numId: 42, id: 'diamond', name: 'ダイヤモンド', color: '#4bedfc', nonPlaceable: true, isItem: true },
+{ numId: 43, id: 'wool', name: '羊毛', color: '#ffffff', isItem: true },
+{ numId: 44, id: 'clay_block', name: '粘土ブロック', color: '#9fa8b5' },
+{ numId: 45, id: 'clay_ball', name: '粘土玉', color: '#9fa8b5', nonPlaceable: true, isItem: true },
+{ numId: 46, id: 'gunpowder', name: '火薬', color: '#555555', nonPlaceable: true, isItem: true },
+{ numId: 47, id: 'iron_sword', name: '鉄の剣', color: '#d8d8d8', nonPlaceable: true, isItem: true },
+{ numId: 48, id: 'diamond_sword', name: 'ダイヤの剣', color: '#4bedfc', nonPlaceable: true, isItem: true },
+{ numId: 49, id: 'chest', name: 'チェスト', color: '#8b5a2b', isOpaque: false },
+{ numId: 51, id: 'ladder', name: 'はしご', color: '#8b5a2b', transparent: true, isOpaque: false }
+];
+// 水流用ブロックID 52～58を動的に追加 (7段階)
+for(let i=1; i<=7; i++) {
+  BLOCKS.push({ numId: 51 + i, id: 'water_flow_' + i, name: '水流', color: '#3f76e4', transparent: true, opacity: 0.65, isOpaque: false, nonSelectable: true });
+}
+
+const RECIPES = [
+{ result: 'planks', count: 4, req: { 'wood': 1 } },
+{ result: 'stick', count: 4, req: { 'planks': 2 } },
+{ result: 'torch', count: 4, req: { 'coal': 1, 'stick': 1 } },
+{ result: 'ladder', count: 3, req: { 'stick': 7 } },
+{ result: 'wooden_sword', count: 1, req: { 'planks': 2, 'stick': 1 } },
+{ result: 'stone_sword', count: 1, req: { 'cobblestone': 2, 'stick': 1 } },
+{ result: 'iron_sword', count: 1, req: { 'iron_ingot': 2, 'stick': 1 } },
+{ result: 'diamond_sword', count: 1, req: { 'diamond': 2, 'stick': 1 } },
+{ result: 'iron_block', count: 1, req: { 'iron_ingot': 9 } },
+{ result: 'gold_block', count: 1, req: { 'gold_ingot': 9 } },
+{ result: 'diamond_block', count: 1, req: { 'diamond': 9 } },
+{ result: 'bricks', count: 1, req: { 'clay_ball': 4 } },
+{ result: 'glass', count: 1, req: { 'sand': 1, 'coal': 1 } },
+{ result: 'boat', count: 1, req: { 'planks': 5 } },
+{ result: 'bed', count: 1, req: { 'planks': 3, 'wool': 3 } },
+{ result: 'tnt', count: 1, req: { 'sand': 4, 'gunpowder': 5 } },
+{ result: 'gunpowder', count: 1, req: { 'coal': 1, 'sand': 1 } },
+{ result: 'door_item', count: 1, req: { 'planks': 6 } },
+{ result: 'water_bucket', count: 1, req: { 'iron_ingot': 3 } },
+{ result: 'chest', count: 1, req: { 'planks': 8 } }
+];
+const BLOCKS_BY_ID = [];
+BLOCKS.forEach(b => { if (b.isOpaque === undefined) b.isOpaque = true; BLOCKS_BY_ID[b.numId] = b; });
+let inventory = Array(TOTAL_INV_SIZE).fill(null);
+let chestData = {};
+let currentOpenChest = null;
+let cursorItem = null;
+let activeTorches = new Set();
+let waterUpdateQueue = new Set(); // 水流伝播キュー
+const MAX_LIGHTS = 15;
+let lightPool = [];
+let nearbyTorchesList = [];
+const COMMANDS = {
+"fill": { desc: "指定範囲を埋める", syntax: "/fill <x1> <y1> <z1> <x2> <y2> <z2> <block>", args: [ {name:"x1", desc:"X始点", opts:["~"]}, {name:"y1", desc:"Y始点", opts:["~"]}, {name:"z1", desc:"Z始点", opts:["~"]}, {name:"x2", desc:"X終点", opts:["~"]}, {name:"y2", desc:"Y終点", opts:["~"]}, {name:"z2", desc:"Z終点", opts:["~"]}, {name:"block", desc:"ブロック名", type:"block"} ] },
+"replace": { desc: "置換する", syntax: "/replace <old> <new> [r]", args: [ {name:"old", desc:"置換前", type:"block"}, {name:"new", desc:"置換後", type:"block"}, {name:"range", desc:"半径", opts:["5","10"]} ] },
+"sphere": { desc: "球体を作る", syntax: "/sphere <block> <r>", args: [ {name:"block", desc:"ブロック名", type:"block"}, {name:"radius", desc:"半径", opts:["5","10"]} ] },
+"clear": { desc: "周囲を平地に整地", syntax: "/clear", args: [] },
+"tp": { desc: "ワープ", syntax: "/tp <x> <y> <z>", args: [ {name:"x", desc:"X座標", opts:["~"]}, {name:"y", desc:"Y座標", opts:["~"]}, {name:"z", desc:"Z座標", opts:["~"]} ] },
+"kill": { desc: "キルする", syntax: "/kill <my|mob>", args: [ { name: "target", desc:"対象", opts: ["my", "mob"] } ] },
+"gamemode": { desc: "ゲームモード変更", syntax: "/gamemode <mode>", args: [ { name: "mode", desc:"モード", opts: ["survival", "creative"] } ] },
+"summon": { desc: "エンティティ召喚", syntax: "/summon <entity>", args: [ { name: "entity", desc:"エンティティ", opts: ["boat", "tnt_entity", "apple", "sheep", "pig", "zombie", "creeper"] } ] },
+"give": { desc: "アイテム取得", syntax: "/give <block> [amount]", args: [ { name: "block", desc:"アイテム名", type: "block" }, { name: "amount", desc:"個数", opts: ["1", "64"] } ] },
+"time": { desc: "時間を変更", syntax: "/time set <day/night>", args: [ { name: "action", desc:"操作", opts: ["set"] }, { name: "time", desc:"時間帯", opts: ["day", "night"] } ] },
+"weather": { desc: "天気を変更", syntax: "/weather <rain/sunny>", args: [ { name: "type", desc:"天気", opts: ["rain", "sunny"] } ] },
+"seed": { desc: "シード値操作", syntax: "/seed [new]", args: [ {name:"new", desc:"新しいシード", opts:["random"]} ] },
+"reset": { desc: "すべて初期状態に戻す", syntax: "/reset", args: [] },
+"heal": { desc: "体力と酸素を全回復", syntax: "/heal", args: [] },
+"top": { desc: "頭上にテレポート", syntax: "/top", args: [] },
+"fly": { desc: "飛行切替", syntax: "/fly", args: [] },
+"speed": { desc: "速度変更", syntax: "/speed <val>", args: [ {name:"val", desc:"倍率", opts:["1.0","2.0","5.0"]} ] }
+};
+let scene, camera, renderer, clock, simplex, audioCtx;
+let moveF = false, moveB = false, moveL = false, moveR = false, canJump = false, jumpPressed = false;
+let activeSlot = 0, velocity = new THREE.Vector3(), inWater = false, gameState = 'title';
+let health = 10; const maxHealth = 10;
+let breath = 15.0; const maxBreath = 15.0; let drownTimer = 0;
+let maxFallSpeed = 0, skyClouds = [], currentBiomeName = "-";
+const chunks = new Map(), instancedMeshes = {}, particles = [];
+let highlightBox, currentTargetBlock = null, targetedBoat = null, targetedDoor = null, targetedMob = null;
+let needsWorldUpdate = true, lastChunkX = -999, lastChunkZ = -999;
+let chunkQueue = []; let frames = 0, lastTime = performance.now();
+let boats = [], ridingBoat = null, beds = [], doors = [], customSpawnPoint = null;
+let mobs = [], droppedItems = [];
+let mobSpawnTimer = 0;
+let bulkUpdate = false;
+let isIntendedExit = false;
+let isFlying = false, speedMultiplier = 1.0;
+let timeOfDay = 6000;
+const timeSpeed = 30;
+let isNight = false, isRaining = false, weatherTimer = 300, weatherBlend = 0.0;
+let skyColor = 0x87ceeb, fogColor = 0x87ceeb, sunLight, rainSys;
+let commandHistory = JSON.parse(localStorage.getItem('minejs_cmd_history') || "[]");
+let currentDisplayItems = []; let suggestIndex = -1;
+
+function addWaterUpdate(x, y, z) { waterUpdateQueue.add(`${Math.round(x)},${Math.floor(y)},${Math.round(z)}`); }
+function isWater(id) { return id === 7 || (id >= 52 && id <= 58); }
+function getWaterLevel(id) { if (id === 7) return 0; if (id >= 52 && id <= 58) return id - 51; return 8; }
+
+function getWaterFlowDir(x, y, z) {
+    let dir = new THREE.Vector3(0, 0, 0);
+    let id = getBlockIdAt(x, y, z);
+    if (!isWater(id)) return dir;
+    let myLvl = getWaterLevel(id);
+    let dirs = [[1,0,0], [-1,0,0], [0,0,1], [0,0,-1]];
+    for (let d of dirs) {
+        let nx = x + d[0], ny = y, nz = z + d[2];
+        let nId = getBlockIdAt(nx, ny, nz);
+        let nLvl = isWater(nId) ? getWaterLevel(nId) : (nId === 0 ? 8 : -1);
+        if (nLvl > myLvl) { dir.x += d[0]; dir.z += d[2]; } 
+        else if (nLvl === 8 && (getBlockIdAt(nx, ny - 1, nz) === 0 || isWater(getBlockIdAt(nx, ny - 1, nz)))) { dir.x += d[0] * 2; dir.z += d[2] * 2; }
+    }
+    if (dir.lengthSq() > 0) dir.normalize();
+    return dir;
+}
+
+function getIconHtml(id) {
+const b = BLOCKS_BY_ID[id]; if(!b) return '';
+if(b.id === 'apple') return `<div style="width:14px;height:14px;background:#ff3333;border-radius:50%;box-shadow:inset -2px -2px 0 rgba(0,0,0,0.3);position:relative;"><div style="position:absolute;top:-3px;left:6px;width:2px;height:4px;background:#4CAF50;"></div></div>`;
+if(b.id === 'meat') return `<div style="width:16px;height:12px;background:#ff8888;border-radius:8px;box-shadow:inset -2px -2px 0 rgba(0,0,0,0.3);"></div>`;
+if(b.id === 'stick') return `<div style="width:4px;height:16px;background:#8b5a2b;transform:rotate(45deg);box-shadow:inset -1px -1px 0 rgba(0,0,0,0.3);"></div>`;
+if(b.id === 'wooden_sword' || b.id === 'stone_sword' || b.id === 'iron_sword' || b.id === 'diamond_sword') return `<div style="width:20px;height:20px;display:flex;align-items:center;justify-content:center;"><div style="width:4px;height:14px;background:${b.color};transform:rotate(45deg);position:relative;box-shadow:inset -1px -1px 0 rgba(0,0,0,0.3);"><div
+style="position:absolute;bottom:2px;left:-4px;width:12px;height:3px;background:#4a4a4a;"></div></div></div>`;
+if(b.id === 'water_bucket') return `<div style="width:14px;height:14px;background:#ccc;clip-path:polygon(20% 0%, 80% 0%, 100% 100%, 0% 100%);position:relative;"><div style="position:absolute;top:2px;left:2px;right:2px;height:4px;background:#5555ff;"></div></div>`;
+if(b.id === 'boat') return `<div style="width:18px;height:8px;background:#c78b4a;clip-path:polygon(0% 0%, 100% 0%, 80% 100%, 20% 100%);box-shadow:inset -2px -2px 0 rgba(0,0,0,0.3);"></div>`;
+if(b.id === 'door_item') return `<div style="width:10px;height:18px;background:#6b4c2a;border:1px solid #3f2a15;position:relative;"><div style="position:absolute;top:2px;left:2px;width:2px;height:2px;background:#000;"></div></div>`;
+if(b.id === 'torch') return `<div style="width:4px;height:14px;background:#8b5a2b;position:relative;"><div style="position:absolute;top:-4px;left:-2px;width:8px;height:8px;background:#ffaa00;border-radius:50%;box-shadow:0 0 4px #ffaa00;"></div></div>`;
+if(b.id === 'feather') return `<div style="width:8px;height:16px;background:#fff;border-radius:50%;transform:rotate(20deg);box-shadow:inset -1px -1px 0 rgba(0,0,0,0.2);"></div>`;
+if(b.id === 'coal' || b.id === 'diamond' || b.id === 'clay_ball' || b.id === 'gunpowder') return `<div style="width:12px;height:12px;background:${b.color};border-radius:50%;box-shadow:inset -2px -2px 0 rgba(0,0,0,0.5);"></div>`;
+if(b.id === 'iron_ingot' || b.id === 'gold_ingot') return `<div style="width:14px;height:10px;background:${b.color};border-radius:2px;box-shadow:inset -2px -2px 0 rgba(0,0,0,0.3);"></div>`;
+if(b.id === 'ladder') return `<div style="width:16px;height:20px;background:repeating-linear-gradient(0deg, transparent, transparent 4px, #8b5a2b 4px, #8b5a2b 6px); border-left:2px solid #6b4220; border-right:2px solid #6b4220;"></div>`;
+return `<div class="block-icon" style="background:${b.color}"></div>`;
+}
+
+let starsSys;
+function createStars() {
+const starGeo = new THREE.BufferGeometry();
+const starCount = 1500;
+const positions = new Float32Array(starCount * 3);
+for(let i=0; i<starCount; i++){
+const theta = Math.random() * Math.PI * 2;
+const phi = Math.acos(Math.random() * 2 - 1);
+const r = 300;
+positions[i*3] = r * Math.sin(phi) * Math.cos(theta);
+positions[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+positions[i*3+2] = r * Math.cos(phi);
+}
+starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+starsSys = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 1.0, transparent: true, opacity: 0, fog: false }));
+scene.add(starsSys);
+}
+
+// 太陽と月のスプライト生成
+let sunSprite, moonSprite;
+function createSkyBodies() {
+  const sunCanvas = document.createElement('canvas'); sunCanvas.width=64; sunCanvas.height=64;
+  const sCtx = sunCanvas.getContext('2d'); sCtx.fillStyle='#ffffaa'; sCtx.fillRect(0,0,64,64);
+  const sunTex = new THREE.CanvasTexture(sunCanvas); sunTex.magFilter = THREE.NearestFilter;
+  sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTex, fog: false, transparent: true }));
+  sunSprite.scale.set(40, 40, 1);
+  scene.add(sunSprite);
+
+  const moonCanvas = document.createElement('canvas'); moonCanvas.width=64; moonCanvas.height=64;
+  const mCtx = moonCanvas.getContext('2d'); mCtx.fillStyle='#dddddd'; mCtx.fillRect(0,0,64,64);
+  const moonTex = new THREE.CanvasTexture(moonCanvas); moonTex.magFilter = THREE.NearestFilter;
+  moonSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonTex, fog: false, transparent: true }));
+  moonSprite.scale.set(30, 30, 1);
+  scene.add(moonSprite);
+}
+
+function updateTimeAndWeather(delta) {
+timeOfDay += delta * timeSpeed;
+if (timeOfDay >= 24000) timeOfDay -= 24000;
+let timeBlend = 0, sunsetBlend = 0;
+if (timeOfDay >= 0 && timeOfDay < 4000) { timeBlend = 0; }
+else if (timeOfDay >= 4000 && timeOfDay < 10000) { timeBlend = 0; }
+else if (timeOfDay >= 10000 && timeOfDay < 12000) { sunsetBlend = (timeOfDay - 10000) / 2000; timeBlend = 0; }
+else if (timeOfDay >= 12000 && timeOfDay < 14000) { sunsetBlend = 1 - (timeOfDay - 12000) / 2000; timeBlend = (timeOfDay - 12000) / 2000; }
+else if (timeOfDay >= 14000 && timeOfDay < 22000) { timeBlend = 1; sunsetBlend = 0; }
+else if (timeOfDay >= 22000 && timeOfDay <= 24000) { timeBlend = 1 - (timeOfDay - 22000) / 2000; sunsetBlend = 0; }
+isNight = (timeBlend > 0.5);
+document.getElementById('time-label').innerText = isNight ? "夜" : (sunsetBlend > 0 ? "夕方" : "昼");
+let targetWBlend = isRaining ? 1.0 : 0.0;
+weatherBlend += (targetWBlend - weatherBlend) * delta * 0.5;
+let daySky = new THREE.Color(0x87ceeb);
+let sunsetSky = new THREE.Color(0xff7e40);
+let nightSky = new THREE.Color(0x050510);
+let currentSky = daySky.clone();
+if (sunsetBlend > 0) currentSky.lerp(sunsetSky, sunsetBlend);
+if (timeBlend > 0) currentSky.lerp(nightSky, timeBlend);
+if (inWater) currentSky = new THREE.Color(0x4287f5).lerp(new THREE.Color(0x112255), timeBlend);
+let finalSky = currentSky.clone().lerp(new THREE.Color(0x555555), weatherBlend);
+skyColor = finalSky.getHex(); fogColor = finalSky.getHex();
+if (scene.background) scene.background.set(skyColor);
+if (scene.fog) scene.fog.color.set(fogColor);
+
+// 太陽と月の軌道
+let angle = ((timeOfDay - 6000) / 24000) * Math.PI * 2;
+let sx = Math.cos(angle) * 300;
+let sy = Math.sin(angle) * 300;
+
+if (sunLight) {
+sunLight.position.set(sx, sy, 0).normalize();
+sunLight.intensity = Math.max(0.05, 0.8 * (1 - timeBlend) * (1 - weatherBlend * 0.5));
+}
+if (sunSprite) {
+sunSprite.position.set(camera.position.x + sx, camera.position.y + sy, camera.position.z);
+sunSprite.material.opacity = 1.0 - timeBlend;
+}
+if (moonSprite) {
+moonSprite.position.set(camera.position.x - sx, camera.position.y - sy, camera.position.z);
+moonSprite.material.opacity = timeBlend;
+}
+
+skyClouds.forEach(c => { c.material.opacity = 0.8 * (1 - timeBlend); });
+if (starsSys) {
+starsSys.material.opacity = timeBlend * (1 - weatherBlend);
+starsSys.position.copy(camera.position);
+}
+weatherTimer -= delta;
+if (weatherTimer <= 0) {
+if (isRaining) { setWeather('sunny'); weatherTimer = 120 + Math.random() * 120; }
+else { if (Math.random() < 0.3) { setWeather('rain'); weatherTimer = 60 + Math.random() * 60; } else weatherTimer = 60; }
+}
+}
+function setWeather(weather) {
+if (weather === 'rain') {
+isRaining = true;
+if (!rainSys) {
+const rainGeo = new THREE.BufferGeometry(); const rainCount = 15000; const positions = new Float32Array(rainCount * 3);
+for(let i=0; i<rainCount; i++){ positions[i*3] = (Math.random()-0.5)*40; positions[i*3+1] = Math.random()*40; positions[i*3+2] = (Math.random()-0.5)*40; }
+rainGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+rainSys = new THREE.Points(rainGeo, new THREE.PointsMaterial({ color: 0xaaaaaa, size: 0.1, transparent: true, opacity: 0.6 })); scene.add(rainSys);
+}
+rainSys.visible = true;
+} else { isRaining = false; if (rainSys) rainSys.visible = false; }
+}
+function updateRain(delta) {
+if (isRaining && rainSys) {
+rainSys.position.set(camera.position.x, camera.position.y - 20, camera.position.z);
+const positions = rainSys.geometry.attributes.position.array;
+for(let i=0; i<positions.length; i+=3) { positions[i+1] -= 20 * delta; if (positions[i+1] < 0) positions[i+1] = 40; }
+rainSys.geometry.attributes.position.needsUpdate = true;
+let isUnderRoof = false;
+let px = Math.round(camera.position.x);
+let py = Math.floor(camera.position.y);
+let pz = Math.round(camera.position.z);
+for(let y = py; y < CHUNK_HEIGHT; y++) {
+ let id = getBlockIdAt(px, y, pz);
+ if (id > 0 && BLOCKS_BY_ID[id] && BLOCKS_BY_ID[id].isOpaque) { isUnderRoof = true; break; }
+}
+rainSys.visible = !isUnderRoof;
+}
+}
+function updateModeUI() {
+const hudBars = document.getElementById('hud-bars');
+if (isCreative) { hudBars.style.visibility = 'hidden'; health = maxHealth; }
+else { hudBars.style.visibility = 'visible'; updateHealthUI(); updateBreathUI(); }
+activeSlot = 0; renderInventoryUI();
+}
+function renderInventoryUI() {
+const invEl = document.getElementById('inventory'); invEl.innerHTML = '';
+for (let i = 0; i < HOTBAR_SIZE; i++) {
+const item = inventory[i]; const s = document.createElement('div'); s.className = `slot ${i === activeSlot ? 'active' : ''}`;
+if (item && item.id) {
+const bDef = BLOCKS_BY_ID[item.id];
+if (bDef) {
+s.innerHTML = getIconHtml(item.id);
+if (!isCreative && item.count > 1) s.innerHTML += `<span class="item-count">${item.count}</span>`;
+}
+}
+s.onclick = () => setActiveSlot(i);
+invEl.appendChild(s);
+}
+const activeItem = inventory[activeSlot];
+if (activeItem && activeItem.id && BLOCKS_BY_ID[activeItem.id]) showItemName(BLOCKS_BY_ID[activeItem.id].name);
+else showItemName("");
+}
+function giveItem(id, amount = 1) {
+if (id <= 0) return amount;
+let remain = amount;
+for(let i=0; i<TOTAL_INV_SIZE; i++){
+if(inventory[i] && inventory[i].id === id && inventory[i].count < 64){
+let space = 64 - inventory[i].count;
+let move = Math.min(space, remain);
+inventory[i].count += move; remain -= move; if(remain <= 0) break;
+}
+}
+if (remain > 0) {
+for(let i=0; i<TOTAL_INV_SIZE; i++){
+if(!inventory[i]){
+let move = Math.min(64, remain);
+inventory[i] = { id: id, count: move }; remain -= move; if(remain <= 0) break;
+}
+}
+}
+renderInventoryUI();
+if(gameState === 'inventory') renderInventoryScreen();
+if(gameState === 'creative_inv') renderCreativeInventory();
+if(gameState === 'chest') renderChestScreen();
+return remain;
+}
+function consumeActiveItem() {
+if (isCreative) return true;
+let item = inventory[activeSlot];
+if (item && item.count > 0) {
+item.count--; if (item.count <= 0) inventory[activeSlot] = null;
+renderInventoryUI(); return true;
+} return false;
+}
+function dropActiveItem() {
+if (isCreative) return;
+const item = inventory[activeSlot];
+if (item && item.id) {
+const id = item.id;
+if (consumeActiveItem()) {
+let fwd = new THREE.Vector3(); camera.getWorldDirection(fwd);
+const px = camera.position.x + fwd.x * 0.5; const py = camera.position.y - 0.5; const pz = camera.position.z + fwd.z * 0.5;
+spawnDroppedItem(px, py, pz, id, fwd.multiplyScalar(6).add(new THREE.Vector3(0, 2, 0)), 1);
+}
+}
+}
+function hasItems(req) {
+for (const [idStr, count] of Object.entries(req)) {
+const id = resolveBlockId(idStr); let has = 0;
+inventory.forEach(item => { if(item && item.id === id) has += item.count; });
+if(has < count) return false;
+} return true;
+}
+function consumeItems(req) {
+for (const [idStr, count] of Object.entries(req)) {
+const id = resolveBlockId(idStr); let needed = count;
+for(let i=0; i<TOTAL_INV_SIZE; i++){
+let item = inventory[i];
+if(item && item.id === id) {
+if(item.count >= needed) { item.count -= needed; needed = 0; if(item.count===0) inventory[i]=null; break; }
+else { needed -= item.count; inventory[i] = null; }
+}
+}
+}
+}
+// === インベントリUI ===
+document.addEventListener('mousemove', (e) => {
+if (cursorItem) {
+const ci = document.getElementById('cursor-item');
+ci.style.left = e.clientX + 'px'; ci.style.top = e.clientY + 'px';
+}
+});
+function updateCursorItemUI() {
+const ci = document.getElementById('cursor-item');
+if (cursorItem) {
+ci.style.display = 'block';
+ci.innerHTML = getIconHtml(cursorItem.id) + (cursorItem.count > 1 ? `<span class="inv-item-count" style="font-size:16px;">${cursorItem.count}</span>` : '');
+} else { ci.style.display = 'none'; ci.innerHTML = ''; }
+}
+function handleSlotClick(invArray, index, isRightClick) {
+let slot = invArray[index];
+if (!cursorItem && slot) {
+if (!isRightClick) { cursorItem = slot; invArray[index] = null; }
+else { let take = Math.ceil(slot.count / 2); cursorItem = { id: slot.id, count: take }; slot.count -= take; if (slot.count <= 0) invArray[index] = null; }
+} else if (cursorItem && !slot) {
+if (!isRightClick) { invArray[index] = cursorItem; cursorItem = null; }
+else { invArray[index] = { id: cursorItem.id, count: 1 }; cursorItem.count--; if (cursorItem.count <= 0) cursorItem = null; }
+} else if (cursorItem && slot) {
+if (cursorItem.id === slot.id && slot.count < 64) {
+if (!isRightClick) { let space = 64 - slot.count; let move = Math.min(space, cursorItem.count); slot.count += move; cursorItem.count -= move; if (cursorItem.count <= 0) cursorItem = null; }
+else { slot.count++; cursorItem.count--; if (cursorItem.count <= 0) cursorItem = null; }
+} else if (!isRightClick) { let temp = slot; invArray[index] = cursorItem; cursorItem = temp; }
+}
+updateCursorItemUI();
+if(gameState === 'inventory') renderInventoryScreen();
+if(gameState === 'creative_inv') renderCreativeInventory();
+if(gameState === 'chest') renderChestScreen();
+renderInventoryUI();
+}
+function openInventoryScreen() {
+gameState = 'inventory'; isIntendedExit = true; document.exitPointerLock();
+document.getElementById('inventory-screen').style.display = 'flex';
+renderInventoryScreen();
+}
+function renderInventoryScreen() {
+const list = document.getElementById('inv-crafting-list'); list.innerHTML = '';
+RECIPES.forEach((r, index) => {
+const resBlock = BLOCKS.find(b => b.id === r.result);
+const canCraft = hasItems(r.req);
+const btn = document.createElement('div');
+btn.className = `craft-btn ${canCraft ? '' : 'disabled'}`; btn.innerText = "作成";
+if(canCraft) btn.onclick = () => doCraft(index);
+let reqText = []; for (const [reqId, reqCount] of Object.entries(r.req)) { reqText.push(`${BLOCKS.find(b => b.id === reqId).name} x${reqCount}`); }
+const row = document.createElement('div'); row.className = 'recipe-row';
+row.innerHTML = `<div class="recipe-result">${getIconHtml(resBlock.numId)} ${resBlock.name} x${r.count}</div><div class="recipe-req">${reqText.join(', ')}</div>`;
+row.appendChild(btn); list.appendChild(row);
+});
+const mainGrid = document.getElementById('inv-main-grid'); mainGrid.innerHTML = '';
+for(let i=9; i<36; i++) {
+const d = document.createElement('div'); d.className = 'inv-slot';
+if(inventory[i]) d.innerHTML = getIconHtml(inventory[i].id) + (inventory[i].count>1 ? `<span class="inv-item-count">${inventory[i].count}</span>` : '');
+d.onmousedown = (e) => { e.stopPropagation(); handleSlotClick(inventory, i, e.button===2); };
+d.oncontextmenu = e => e.preventDefault(); mainGrid.appendChild(d);
+}
+const hotbarGrid = document.getElementById('inv-hotbar-grid'); hotbarGrid.innerHTML = '';
+for(let i=0; i<9; i++) {
+const d = document.createElement('div'); d.className = 'inv-slot';
+if(inventory[i]) d.innerHTML = getIconHtml(inventory[i].id) + (inventory[i].count>1 ? `<span class="inv-item-count">${inventory[i].count}</span>` : '');
+d.onmousedown = (e) => { e.stopPropagation(); handleSlotClick(inventory, i, e.button===2); };
+d.oncontextmenu = e => e.preventDefault(); hotbarGrid.appendChild(d);
+}
+}
+function openCreativeInventory() {
+gameState = 'creative_inv'; isIntendedExit = true; document.exitPointerLock();
+document.getElementById('creative-screen').style.display = 'flex';
+renderCreativeInventory();
+}
+function renderCreativeInventory() {
+const itemGrid = document.getElementById('creative-item-grid'); itemGrid.innerHTML = '';
+const availableBlocks = BLOCKS.filter(b => !b.nonSelectable);
+availableBlocks.forEach(b => {
+const d = document.createElement('div'); d.className = 'inv-slot';
+d.innerHTML = getIconHtml(b.numId);
+d.onmousedown = (e) => { e.stopPropagation(); if (!cursorItem) { cursorItem = { id: b.numId, count: 64 }; } else if (cursorItem.id === b.numId) { cursorItem.count = 64; } else { cursorItem = { id: b.numId, count: 64 }; } updateCursorItemUI(); };
+d.oncontextmenu = e => e.preventDefault(); itemGrid.appendChild(d);
+});
+const mainGrid = document.getElementById('creative-player-main'); mainGrid.innerHTML = '';
+for(let i=9; i<36; i++) {
+const d = document.createElement('div'); d.className = 'inv-slot';
+if(inventory[i]) d.innerHTML = getIconHtml(inventory[i].id) + (inventory[i].count>1 ? `<span class="inv-item-count">${inventory[i].count}</span>` : '');
+d.onmousedown = (e) => { e.stopPropagation(); handleSlotClick(inventory, i, e.button===2); renderCreativeInventory(); };
+d.oncontextmenu = e => e.preventDefault(); mainGrid.appendChild(d);
+}
+const hotbarGrid = document.getElementById('creative-player-hotbar'); hotbarGrid.innerHTML = '';
+for(let i=0; i<9; i++) {
+const d = document.createElement('div'); d.className = 'inv-slot';
+if(inventory[i]) d.innerHTML = getIconHtml(inventory[i].id) + (inventory[i].count>1 ? `<span class="inv-item-count">${inventory[i].count}</span>` : '');
+d.onmousedown = (e) => { e.stopPropagation(); handleSlotClick(inventory, i, e.button===2); renderCreativeInventory(); };
+d.oncontextmenu = e => e.preventDefault(); hotbarGrid.appendChild(d);
+}
+}
+function openChestScreen() {
+gameState = 'chest'; isIntendedExit = true; document.exitPointerLock();
+document.getElementById('chest-screen').style.display = 'flex';
+renderChestScreen(); playSound('door');
+}
+function renderChestScreen() {
+if (!currentOpenChest || !chestData[currentOpenChest]) return;
+const inv = chestData[currentOpenChest];
+const cGrid = document.getElementById('chest-grid'); cGrid.innerHTML = '';
+for(let i=0; i<27; i++) {
+const d = document.createElement('div'); d.className = 'inv-slot';
+if(inv[i]) d.innerHTML = getIconHtml(inv[i].id) + (inv[i].count>1 ? `<span class="inv-item-count">${inv[i].count}</span>` : '');
+d.onmousedown = (e) => { e.stopPropagation(); handleSlotClick(inv, i, e.button===2); };
+d.oncontextmenu = e => e.preventDefault(); cGrid.appendChild(d);
+}
+const pMain = document.getElementById('chest-player-main'); pMain.innerHTML = '';
+for(let i=9; i<36; i++) {
+const d = document.createElement('div'); d.className = 'inv-slot';
+if(inventory[i]) d.innerHTML = getIconHtml(inventory[i].id) + (inventory[i].count>1 ? `<span class="inv-item-count">${inventory[i].count}</span>` : '');
+d.onmousedown = (e) => { e.stopPropagation(); handleSlotClick(inventory, i, e.button===2); };
+d.oncontextmenu = e => e.preventDefault(); pMain.appendChild(d);
+}
+const pHotbar = document.getElementById('chest-player-hotbar'); pHotbar.innerHTML = '';
+for(let i=0; i<9; i++) {
+const d = document.createElement('div'); d.className = 'inv-slot';
+if(inventory[i]) d.innerHTML = getIconHtml(inventory[i].id) + (inventory[i].count>1 ? `<span class="inv-item-count">${inventory[i].count}</span>` : '');
+d.onmousedown = (e) => { e.stopPropagation(); handleSlotClick(inventory, i, e.button===2); };
+d.oncontextmenu = e => e.preventDefault(); pHotbar.appendChild(d);
+}
+}
+function closeAllScreens() {
+if (cursorItem) {
+let remain = giveItem(cursorItem.id, cursorItem.count);
+if (remain > 0) spawnDroppedItem(camera.position.x, camera.position.y, camera.position.z, cursorItem.id, null, remain);
+cursorItem = null; updateCursorItemUI();
+}
+document.getElementById('inventory-screen').style.display = 'none';
+document.getElementById('creative-screen').style.display = 'none';
+document.getElementById('chest-screen').style.display = 'none';
+if (gameState === 'inventory' || gameState === 'creative_inv' || gameState === 'chest') {
+gameState = 'playing'; renderInventoryUI();
+setTimeout(() => { try { document.body.requestPointerLock(); } catch(e) {} }, 100);
+}
+}
+window.doCraft = function(index) {
+const r = RECIPES[index];
+if (hasItems(r.req)) {
+consumeItems(r.req);
+const resId = resolveBlockId(r.result);
+let remain = giveItem(resId, r.count);
+if (remain > 0) {
+let fwd = new THREE.Vector3(); camera.getWorldDirection(fwd);
+spawnDroppedItem(camera.position.x + fwd.x, camera.position.y, camera.position.z + fwd.z, resId, new THREE.Vector3(0,0,0), remain);
+}
+playSound('place');
+if(gameState === 'inventory') renderInventoryScreen();
+}
+}
+function resolveBlockId(val) { if (!val) return -1; if (!isNaN(val)) return parseInt(val); const block = BLOCKS.find(b => b.id.toLowerCase() === val.toLowerCase() || b.name === val); return block ? block.numId : -1; }
+function parseCoord(val, relativeTo) {
+if (val === undefined || val === '') return relativeTo;
+if (val.startsWith('~')) { if (val.length === 1) return relativeTo; const offset = parseFloat(val.substring(1)); return isNaN(offset) ? relativeTo : relativeTo + offset; }
+const num = parseFloat(val); return isNaN(num) ? relativeTo : num;
+}
+function executeCommand(cmdStr) {
+if(!cmdStr.startsWith('/')) return;
+if (cmdStr.trim() !== "") { if (commandHistory.length === 0 || commandHistory[commandHistory.length - 1] !== cmdStr) { commandHistory.push(cmdStr); if (commandHistory.length > 50) commandHistory.shift(); localStorage.setItem('minejs_cmd_history', JSON.stringify(commandHistory)); } }
+const parts = cmdStr.trim().split(/\s+/), args = parts.filter(p => p !== ''), cmd = args[0].toLowerCase();
+const px = camera.position.x, py = camera.position.y, pz = camera.position.z;
+try {
+if (cmd === '/fill') {
+const x1 = Math.round(parseCoord(args[1], px)), y1 = Math.round(parseCoord(args[2], py)), z1 = Math.round(parseCoord(args[3], pz));
+const x2 = Math.round(parseCoord(args[4], px)), y2 = Math.round(parseCoord(args[5], py)), z2 = Math.round(parseCoord(args[6], pz));
+const id = resolveBlockId(args[7]); if (id === -1) { showActionText("Unknown block!"); return; }
+const minX = Math.min(x1, x2), maxX = Math.max(x1, x2), minY = Math.min(y1, y2), maxY = Math.max(y1, y2), minZ = Math.min(z1, z2), maxZ = Math.max(z1, z2);
+const volume = (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
+if (volume > 4096) { showActionText("Too many blocks! (Max 4096)"); return; }
+bulkUpdate = true;
+for(let x = minX; x <= maxX; x++) for(let y = minY; y <= maxY; y++) { if (y <= 0) continue; for(let z = minZ; z <= maxZ; z++) { if (getBlockIdAt(x, y, z) !== 10) setBlockIdAt(x, y, z, id); } }
+bulkUpdate = false; needsWorldUpdate = true; showActionText(`${volume} blocks filled.`);
+}
+else if (cmd === '/replace') {
+const oldId = resolveBlockId(args[1]), newId = resolveBlockId(args[2]);
+if (oldId === -1 || newId === -1) { showActionText("Unknown block!"); return; }
+const range = args[3] ? parseInt(args[3]) : 10; const rpx = Math.round(px), rpy = Math.round(py), rpz = Math.round(pz); let count = 0;
+bulkUpdate = true;
+for(let x = rpx - range; x <= rpx + range; x++) for(let y = rpy - range; y <= rpy + range; y++) { if (y <= 0) continue; for(let z = rpz - range; z <= rpz + range; z++) { if (getBlockIdAt(x, y, z) === oldId && oldId !== 10) { setBlockIdAt(x, y, z, newId); count++; } } }
+bulkUpdate = false; needsWorldUpdate = true; showActionText(`${count} blocks replaced.`);
+}
+else if (cmd === '/sphere') {
+const id = resolveBlockId(args[1]), r = parseInt(args[2]); if (id === -1) { showActionText("Unknown block!"); return; } if (r > 10) { showActionText("Radius too large! (Max 10)"); return; }
+const rpx = Math.round(px), rpy = Math.round(py), rpz = Math.round(pz);
+bulkUpdate = true;
+for(let x = rpx - r; x <= rpx + r; x++) for(let y = rpy - r; y <= rpy + r; y++) { if (y <= 0) continue; for(let z = rpz - r; z <= rpz + r; z++) { if(Math.sqrt((x-rpx)**2 + (y-rpy)**2 + (z-rpz)**2) <= r) { if (getBlockIdAt(x, y, z) !== 10) setBlockIdAt(x, y, z, id); } } }
+bulkUpdate = false; needsWorldUpdate = true;
+camera.position.set(rpx, rpy + r + PLAYER_HEIGHT + 1, rpz); velocity.y = 0; maxFallSpeed = 0;
+showActionText(`Sphere created.`);
+}
+else if (cmd === '/clear') {
+const rpx = Math.round(px), rpy = Math.floor(py), rpz = Math.round(pz), r = 10;
+bulkUpdate = true;
+for(let x = rpx - r; x <= rpx + r; x++) for(let y = 1; y < CHUNK_HEIGHT; y++) for(let z = rpz - r; z <= rpz + r; z++) { if (y >= rpy && getBlockIdAt(x, y, z) !== 10) setBlockIdAt(x, y, z, 0); else if (y === rpy - 1 && getBlockIdAt(x, y, z) !== 10) setBlockIdAt(x, y, z, 1); }
+bulkUpdate = false; needsWorldUpdate = true; showActionText(`Area cleared.`);
+}
+else if (cmd === '/tp') {
+if (args.length === 4) { const tx = parseCoord(args[1], px), ty = parseCoord(args[2], py), tz = parseCoord(args[3], pz); camera.position.set(tx, ty, tz); velocity.y = 0; maxFallSpeed = 0; const cx = Math.floor(camera.position.x / CHUNK_SIZE), cz = Math.floor(camera.position.z / CHUNK_SIZE); generateChunk(cx, cz); generateChunk(cx+1, cz); generateChunk(cx-1, cz); generateChunk(cx, cz+1); generateChunk(cx, cz-1); lastChunkX = -999;
+showActionText(`Teleported.`); }
+}
+else if (cmd === '/kill') {
+const target = args[1] ? args[1].toLowerCase() : "my";
+if (target === 'my') { takeDamage(100); showActionText(`Killed.`); }
+else if (target === 'mob') { let count = mobs.length; mobs.forEach(m => { spawnParticles(m.position.x, m.position.y, m.position.z, 2, 10); scene.remove(m); }); mobs = []; showActionText(`Killed ${count} mobs.`); }
+}
+else if (cmd === '/gamemode') {
+const mode = args[1] ? args[1].toLowerCase() : "";
+if (mode === 'creative' || mode === 'c' || mode === '1') { isCreative = true; isFlying = true; updateModeUI(); showActionText("Game mode: Creative"); }
+else if (mode === 'survival' || mode === 's' || mode === '0') { isCreative = false; isFlying = false; updateModeUI(); showActionText("Game mode: Survival"); }
+}
+else if (cmd === '/summon') {
+const entity = args[1] ? args[1].toLowerCase() : ""; let fwd = new THREE.Vector3(); camera.getWorldDirection(fwd);
+let sx = Math.round(px + fwd.x * 3); let sz = Math.round(pz + fwd.z * 3); let sy = Math.floor(py);
+for(let y=Math.floor(py)+3; y>=Math.floor(py)-5; y--) { if(isSolid(getBlockIdAt(sx, y, sz))) { sy = y + 1; break; } }
+if (entity === 'boat') { const boatMesh = createBoatMesh(); boatMesh.position.set(sx, sy, sz); boatMesh.rotation.y = camera.rotation.y; scene.add(boatMesh); boats.push(boatMesh); showActionText("Summoned Boat."); }
+else if (entity === 'tnt_entity') {
+const tntEntity = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), createBlockMaterials(BLOCKS_BY_ID[5]));
+tntEntity.position.set(sx, sy, sz); tntEntity.userData = { isTNT: true, fuse: 2.0, vel: new THREE.Vector3(0,2,0) };
+scene.add(tntEntity); mobs.push(tntEntity); showActionText("Summoned TNT.");
+}
+else if (entity === 'apple') { spawnDroppedItem(sx, sy, sz, resolveBlockId('apple')); showActionText("Summoned Apple."); }
+else if (['sheep', 'pig', 'zombie', 'creeper'].includes(entity)) { const mob = createMobMesh(entity); mob.position.set(sx, sy, sz); scene.add(mob); mobs.push(mob); showActionText(`Summoned ${entity}.`); }
+}
+else if (cmd === '/give') {
+const id = resolveBlockId(args[1]); const amount = args[2] ? parseInt(args[2]) : 1;
+if (id !== -1) {
+let remain = giveItem(id, amount);
+if(remain===0) showActionText(`Gave ${amount} of ${args[1]}`);
+else if(remain<amount) showActionText(`Gave ${amount-remain} of ${args[1]} (Inv full)`);
+else showActionText(`Inventory full`);
+} else showActionText("Unknown item.");
+}
+else if (cmd === '/time' && args[1] === 'set') { if (args[2] === 'day') { timeOfDay = 6000; showActionText(`Time set to day`); } else if (args[2] === 'night') { timeOfDay = 18000; showActionText(`Time set to night`); } }
+else if (cmd === '/weather') { setWeather(args[1]); showActionText(`Weather set to ${args[1]}`); }
+else if (cmd === '/heal') { health = maxHealth; breath = maxBreath; updateHealthUI(); updateBreathUI(); showActionText("Healed."); }
+else if (cmd === '/speed') { speedMultiplier = parseFloat(args[1]) || 1.0; showActionText(`Speed set to ${speedMultiplier}`); }
+else if (cmd === '/jump') { JUMP_FORCE = parseFloat(args[1]) || 8.5; showActionText(`Jump force set to ${JUMP_FORCE}`); }
+else if (cmd === '/fly') { isFlying = !isFlying; if(isFlying && ridingBoat) ridingBoat = null; velocity.y = 0; maxFallSpeed = 0; showActionText(`Fly mode: ${isFlying ? 'ON' : 'OFF'}`); }
+else if (cmd === '/top') { const gx = Math.round(px), gz = Math.round(pz); let topY = CHUNK_HEIGHT - 1; for (; topY > 0; topY--) { if (getBlockIdAt(gx, topY, gz) > 0) break; } camera.position.set(px, topY + PLAYER_HEIGHT + 1, pz); velocity.y = 0; maxFallSpeed = 0; showActionText("Teleported."); }
+else if (cmd === '/seed') {
+if (args.length > 1) { localStorage.setItem('minejs_seed', args[1]); simplex = new SimplexNoise(args[1]); chunks.clear(); chunkQueue = []; lastChunkX = -999; needsWorldUpdate = true; showActionText(`Seed changed. World reset.`); }
+else { const seed = localStorage.getItem('minejs_seed'); navigator.clipboard.writeText(seed).then(() => { showActionText(`Seed copied: ${seed}`); }).catch(() => { showActionText(`Seed: ${seed}`); }); }
+}
+else if (cmd === '/render_dist') { RENDER_DIST = parseInt(args[1]); lastChunkX = -999; showActionText(`Render dist set to ${RENDER_DIST}`); }
+else if (cmd === '/reset') {
+chunks.clear(); chunkQueue = []; lastChunkX = -999; needsWorldUpdate = true;
+speedMultiplier = 1.0; JUMP_FORCE = 8.5; isFlying = false; isCreative = false; RENDER_DIST = 2;
+isNight = false; timeOfDay = 6000; setWeather('sunny'); mobs.forEach(m => scene.remove(m)); mobs = []; droppedItems.forEach(d => scene.remove(d)); droppedItems = [];
+chestData = {}; activeTorches.clear(); waterUpdateQueue.clear();
+health = maxHealth; breath = maxBreath; updateHealthUI(); updateBreathUI(); maxFallSpeed = 0; velocity.set(0, 0, 0);
+inventory = Array(TOTAL_INV_SIZE).fill(null); updateModeUI();
+const cx = Math.floor(camera.position.x / CHUNK_SIZE), cz = Math.floor(camera.position.z / CHUNK_SIZE); generateChunk(cx, cz); generateChunk(cx+1, cz); generateChunk(cx-1, cz); generateChunk(cx, cz+1); generateChunk(cx, cz-1);
+showActionText(`World reset.`);
+}
+else { showActionText(`Unknown command.`); }
+} catch(e) { showActionText(`Command Error`); console.error(e); }
+}
+function updateSuggest(val) {
+const box = document.getElementById('command-suggest'); if (!val.startsWith('/')) { box.style.display = 'none'; currentDisplayItems = []; return; }
+const trimmed = val.trimStart(), parts = trimmed.split(/\s+/); if (trimmed.endsWith(' ') && parts[parts.length - 1] !== "") parts.push("");
+const cmdName = parts[0].substring(1).toLowerCase(), argIndex = parts.length - 2, currentArg = parts[parts.length - 1].toLowerCase();
+currentDisplayItems = []; let guideText = "", syntaxText = "";
+if (argIndex === -1) {
+[...commandHistory].reverse().slice(0, 3).forEach((cmd, i) => { currentDisplayItems.push({ type: 'history', text: `[${i + 1}] ${cmd}`, insertText: cmd, replaceAll: true }); });
+Object.keys(COMMANDS).forEach(key => { if (key.startsWith(cmdName)) { currentDisplayItems.push({ type: 'suggest', text: "/" + key, desc: COMMANDS[key].desc, insertText: "/" + key, replaceAll: true }); } });
+} else {
+const cmdInfo = COMMANDS[cmdName];
+if (cmdInfo) {
+syntaxText = `書式: ${cmdInfo.syntax}`; const argInfo = cmdInfo.args[argIndex];
+if (argInfo) {
+guideText = `▶ 次: <${argInfo.name}> - ${argInfo.desc||""}`; let opts = [];
+if (argInfo.type === 'block') opts = BLOCKS.filter(b => !b.nonSelectable).map(b => b.id); else if (argInfo.opts) opts = argInfo.opts;
+opts.filter(o => o.toLowerCase().startsWith(currentArg)).forEach(o => { currentDisplayItems.push({ type: 'suggest', text: o, desc: "", insertText: o, replaceAll: false }); });
+} else guideText = `▶ 実行できます。`;
+} else guideText = `▶ 未知のコマンド`;
+}
+renderSuggestBox(guideText, syntaxText);
+}
+function renderSuggestBox(guideText = "", syntaxText = "") {
+const box = document.getElementById('command-suggest'); box.innerHTML = '';
+if (guideText || syntaxText) { const guideDiv = document.createElement('div'); guideDiv.className = 'guide-text'; guideDiv.innerHTML = `${syntaxText}<br>${guideText}`; box.appendChild(guideDiv); }
+if (currentDisplayItems.length === 0 && !guideText) { box.style.display = 'none'; return; }
+box.style.display = 'block'; suggestIndex = -1;
+currentDisplayItems.forEach((item, i) => {
+const d = document.createElement('div'); d.className = 'suggest-item'; let innerHTML = item.text;
+if (item.type === 'history') { d.style.color = '#ffd700'; if (currentDisplayItems[i+1] && currentDisplayItems[i+1].type !== 'history') { d.style.borderBottom = '1px solid rgba(255,255,255,0.2)'; d.style.marginBottom = '2px'; } }
+else if (item.desc) { innerHTML += `<span class="cmd-desc"> - ${item.desc}</span>`; }
+d.innerHTML = innerHTML;
+d.onmousedown = (e) => {
+e.preventDefault();
+const input = document.getElementById('cmd-input');
+if (item.replaceAll) { input.value = item.insertText + (item.type === 'history' ? "" : " "); } else { const parts = input.value.trimStart().split(/\s+/); if (input.value.endsWith(' ')) input.value = input.value + item.insertText + " "; else { parts[parts.length - 1] = item.insertText; input.value = parts.join(" ") + " "; } }
+updateSuggest(input.value); input.focus();
+};
+box.appendChild(d);
+});
+}
+function openTerminal(initialText) { gameState = 'chat'; isIntendedExit = true; moveF = false; moveB = false; moveL = false; moveR = false; jumpPressed = false; document.exitPointerLock(); document.getElementById('terminal-screen').style.display = 'block'; const input = document.getElementById('cmd-input'); input.value = initialText; updateSuggest(initialText); setTimeout(() => input.focus(), 50); }
+function closeTerminal() {
+document.getElementById('terminal-screen').style.display = 'none';
+document.getElementById('command-suggest').style.display = 'none';
+document.getElementById('cmd-input').blur();
+if (gameState === 'chat') {
+gameState = 'playing'; setTimeout(() => { try { document.body.requestPointerLock(); } catch(e) {} }, 100);
+}
+}
+document.getElementById('cmd-input').addEventListener('input', (e) => updateSuggest(e.target.value));
+document.getElementById('cmd-input').addEventListener('keydown', (e) => {
+e.stopPropagation();
+if (e.key === 'Enter') {
+if (suggestIndex >= 0 && currentDisplayItems[suggestIndex]) {
+e.preventDefault(); const selected = currentDisplayItems[suggestIndex];
+if (selected.replaceAll) { e.target.value = selected.insertText + (selected.type === 'history' ? "" : " "); } else { const parts = e.target.value.trimStart().split(/\s+/); if (e.target.value.endsWith(' ')) e.target.value = e.target.value + selected.insertText + " "; else { parts[parts.length - 1] = selected.insertText; e.target.value = parts.join(" ") + " "; } }
+updateSuggest(e.target.value); return;
+} executeCommand(e.target.value); closeTerminal();
+} else if (e.key === 'Escape') { closeTerminal(); document.getElementById('pause-screen').style.display = 'flex'; gameState = 'paused'; }
+else if (e.key === 'Tab' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+e.preventDefault(); if (currentDisplayItems.length > 0) {
+const box = document.getElementById('command-suggest'), items = box.querySelectorAll('.suggest-item');
+if (e.key === 'ArrowUp') suggestIndex = suggestIndex <= 0 ? currentDisplayItems.length - 1 : suggestIndex - 1;
+else if (e.key === 'ArrowDown') suggestIndex = (suggestIndex + 1) % currentDisplayItems.length;
+else if (e.key === 'Tab') {
+suggestIndex = suggestIndex === -1 ? 0 : (suggestIndex + 1) % currentDisplayItems.length; const selected = currentDisplayItems[suggestIndex];
+if (selected.replaceAll) e.target.value = selected.insertText + (selected.type === 'history' ? "" : " "); else { const parts = e.target.value.trimStart().split(/\s+/); if (e.target.value.endsWith(' ')) e.target.value = e.target.value + selected.insertText + " "; else { parts[parts.length - 1] = selected.insertText; e.target.value = parts.join(" ") + " "; } }
+updateSuggest(e.target.value); return;
+} items.forEach((item, i) => { if (i === suggestIndex) { item.classList.add('active'); item.scrollIntoView({ block: 'nearest' }); } else item.classList.remove('active'); });
+}
+}
+});
+function updateHealthUI() {
+ const bar = document.getElementById('health-bar');
+ bar.innerHTML = '';
+ const isShaking = health <= 3 && health > 0;
+ for (let i = 0; i < maxHealth; i++) {
+ const h = document.createElement('div'); h.className = 'heart' + (isShaking ? ' shake' : ''); h.innerText = '❤️';
+ if (i >= health) h.style.filter = 'brightness(0) opacity(0.3)';
+ bar.appendChild(h);
+ }
+}
+function updateBreathUI() {
+const bar = document.getElementById('breath-bar');
+if (breath >= maxBreath && !inWater) { bar.innerHTML = ''; return; }
+bar.innerHTML = '';
+const bubbles = Math.ceil((breath / maxBreath) * 10);
+for (let i = 0; i < bubbles; i++) { 
+    const b = document.createElement('div'); 
+    b.className = 'bubble'; 
+    b.innerText = '🫧'; 
+    bar.appendChild(b); 
+}
+}
+let actionTextTimeout; function showActionText(msg) { const el = document.getElementById('action-text'); el.innerText = msg; el.style.opacity = 1; if (actionTextTimeout) clearTimeout(actionTextTimeout); actionTextTimeout = setTimeout(() => { el.style.opacity = 0; }, 3000); }
+let itemNameTimeout; function showItemName(name) { const el = document.getElementById('item-name-display'); el.innerText = name; el.style.opacity = 1; if (itemNameTimeout) clearTimeout(itemNameTimeout); itemNameTimeout = setTimeout(() => { el.style.opacity = 0; }, 2000); }
+
+function getSpawnPoint() { 
+let sx = 0, sz = 0; 
+for(let r = 0; r < 200; r++) { 
+const checkX = sx + (Math.floor(Math.random()*100)-50); 
+const checkZ = sz + (Math.floor(Math.random()*100)-50);
+const h = getElevation(checkX, checkZ); 
+if (h > WATER_LEVEL && h === getElevation(checkX+1, checkZ)) { sx = checkX; sz = checkZ; break; } 
+} 
+return { x: sx, z: sz }; 
+}
+
+function respawn() {
+health = maxHealth; breath = maxBreath; updateHealthUI(); updateBreathUI(); maxFallSpeed = 0; velocity.set(0, 0, 0); isFlying = false; moveF = false; moveB = false; moveL = false; moveR = false; canJump = false; ridingBoat = null;
+spawnInvincibility = 3.0;
+if (customSpawnPoint) {
+if (getBlockIdAt(customSpawnPoint.x, customSpawnPoint.y, customSpawnPoint.z) === 24) { camera.position.set(customSpawnPoint.x, customSpawnPoint.y + 0.5 + PLAYER_HEIGHT + 0.1, customSpawnPoint.z); camera.rotation.set(0, 0, 0); camera.userData.targetZ = 0; needsWorldUpdate = true; lastChunkX = -999; return; } else { showActionText("ベッドが破壊されています"); customSpawnPoint = null; }
+}
+const sp = getSpawnPoint(); 
+for(let cx = -1; cx <= 1; cx++) for(let cz = -1; cz <= 1; cz++) generateChunk(Math.floor(sp.x/CHUNK_SIZE) + cx, Math.floor(sp.z/CHUNK_SIZE) + cz);
+let spawnY = getElevation(sp.x, sp.z) + PLAYER_HEIGHT + 1;
+camera.position.set(sp.x, Math.max(spawnY, WATER_LEVEL + 2), sp.z); 
+camera.rotation.set(0, 0, 0); camera.userData.targetZ = 0; needsWorldUpdate = true; lastChunkX = -999;
+}
+function takeDamage(amount) {
+if (spawnInvincibility > 0 || health <= 0 || (gameState !== 'playing' && gameState !== 'chat') || isCreative) return;
+health -= amount; updateHealthUI();
+if (health <= 0) { gameState = 'dead'; ridingBoat = null; document.exitPointerLock(); document.getElementById('death-screen').style.display = 'flex'; spawnSmokeParticles(camera.position.x, camera.position.y - PLAYER_HEIGHT * 0.5, camera.position.z, 40); camera.userData.targetZ = Math.PI / 2.2; }
+else { const flash = document.createElement('div'); flash.style.position = 'absolute'; flash.style.top = '0'; flash.style.left = '0'; flash.style.width = '100%'; flash.style.height = '100%'; flash.style.backgroundColor = 'rgba(255,0,0,0.4)'; flash.style.zIndex = '100'; flash.style.pointerEvents = 'none'; document.body.appendChild(flash); setTimeout(() => flash.remove(), 200); }
+}
+let saveTimeout = null; function triggerSave() { if (saveTimeout) clearTimeout(saveTimeout); saveTimeout = setTimeout(saveWorld, 1500); }
+function uint8ToBase64(uint8) { let bin = ''; for(let i = 0; i < uint8.byteLength; i++) bin += String.fromCharCode(uint8[i]); return btoa(bin); }
+function base64ToUint8(base64) { const bin = atob(base64); const uint8 = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) uint8[i] = bin.charCodeAt(i); return uint8; }
+function saveWorld() {
+const saveData = { version: SAVE_VERSION, chunks: {}, boats: [], beds: [], doors: [], chests: chestData, customSpawnPoint: customSpawnPoint, player: { x: camera.position.x, y: camera.position.y, z: camera.position.z, rx: camera.rotation.x, ry: camera.rotation.y, health: health, timeOfDay: timeOfDay, isCreative: isCreative, inv: inventory } };
+const px = Math.floor(camera.position.x / CHUNK_SIZE), pz = Math.floor(camera.position.z / CHUNK_SIZE);
+chunks.forEach((chunk, key) => { if (Math.abs(chunk.cx - px) <= 6 && Math.abs(chunk.cz - pz) <= 6) saveData.chunks[key] = uint8ToBase64(chunk.data); });
+boats.forEach(b => saveData.boats.push({ x: b.position.x, y: b.position.y, z: b.position.z, ry: b.rotation.y })); beds.forEach(b => saveData.beds.push({ foot: b.foot, head: b.head, dx: b.dx, dz: b.dz })); doors.forEach(d => saveData.doors.push({ x: d.x, y: d.y, z: d.z, dir: d.dir, open: d.open }));
+try { localStorage.setItem('minejs_world', JSON.stringify(saveData)); const notice = document.getElementById('save-notice'); notice.innerText = "World Saved..."; notice.style.color = "#ffeb3b"; notice.style.opacity = 1; setTimeout(() => notice.style.opacity = 0, 2000); } catch(e) {}
+}
+function loadWorld() {
+const dataStr = localStorage.getItem('minejs_world'); if (!dataStr) return false;
+try {
+const saveData = JSON.parse(dataStr);
+if (saveData.version !== SAVE_VERSION) { localStorage.removeItem('minejs_world'); return false; }
+const chunkData = saveData.chunks || {};
+activeTorches.clear(); waterUpdateQueue.clear();
+for (const key in chunkData) { 
+const [cx, cz] = key.split(',').map(Number); 
+const data = base64ToUint8(chunkData[key]);
+chunks.set(key, { data: data, cx, cz }); 
+for (let x = 0; x < CHUNK_SIZE; x++) for (let z = 0; z < CHUNK_SIZE; z++) for (let y = 0; y < CHUNK_HEIGHT; y++) {
+if (data[(x * CHUNK_SIZE + z) * CHUNK_HEIGHT + y] === 34) activeTorches.add(`${cx * CHUNK_SIZE + x},${y},${cz * CHUNK_SIZE + z}`);
+}
+}
+if (saveData.boats) saveData.boats.forEach(bData => { const b = createBoatMesh(); b.position.set(bData.x, bData.y, bData.z); b.rotation.y = bData.ry; scene.add(b); boats.push(b); });
+customSpawnPoint = saveData.customSpawnPoint || null;
+if (saveData.beds) saveData.beds.forEach(bData => { const bedMesh = createBedMesh(bData.dx, bData.dz); bedMesh.position.set(bData.foot.x + bData.dx/2, bData.foot.y, bData.foot.z + bData.dz/2); scene.add(bedMesh); beds.push({ foot: bData.foot, head: bData.head, dx: bData.dx, dz: bData.dz, mesh: bedMesh }); });
+if (saveData.doors) saveData.doors.forEach(dData => { const doorGroup = createDoorMesh(dData.dir); doorGroup.position.set(dData.x, dData.y, dData.z); doorGroup.children[0].rotation.y = dData.open ? Math.PI/2 : 0; scene.add(doorGroup); doors.push({ x: dData.x, y: dData.y, z: dData.z, dir: dData.dir, open: dData.open, mesh: doorGroup }); });
+if (saveData.chests) chestData = saveData.chests;
+if (saveData.player) {
+camera.position.set(saveData.player.x, saveData.player.y, saveData.player.z); camera.rotation.set(saveData.player.rx, saveData.player.ry, 0);
+health = saveData.player.health || maxHealth; timeOfDay = saveData.player.timeOfDay || 6000;
+isCreative = saveData.player.isCreative || false;
+if (saveData.player.inv) { if(saveData.player.inv.length === 9) { inventory = Array(TOTAL_INV_SIZE).fill(null); for(let i=0; i<9; i++) inventory[i] = saveData.player.inv[i]; } else inventory = saveData.player.inv; }
+} else respawn();
+needsWorldUpdate = true; updateModeUI(); return true;
+} catch(e) { return false; }
+}
+function createClouds() { const geo = new THREE.BoxGeometry(1, 1, 1), mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, fog: false }); for(let i = 0; i < 40; i++) { const cloud = new THREE.Mesh(geo, mat); cloud.scale.set(15 + Math.random()*20, 2 + Math.random()*2, 15 + Math.random()*20); cloud.position.set((Math.random()-0.5)*300, WATER_LEVEL + 40 + Math.random()*15, (Math.random()-0.5)*300); scene.add(cloud); skyClouds.push(cloud); } }
+function updateClouds(delta) { const px = camera.position.x, pz = camera.position.z; skyClouds.forEach(c => { c.position.x += 1.5 * delta; if (c.position.x - px > 150) c.position.x -= 300; else if (c.position.x - px < -150) c.position.x += 300; if (c.position.z - pz > 150) c.position.z -= 300; else if (c.position.z - pz < -150) c.position.z += 300; }); }
+function playSound(type) {
+if (!audioCtx) return; const now = audioCtx.currentTime, gain = audioCtx.createGain(); gain.connect(audioCtx.destination);
+if (type === 'break' || type === 'place' || type === 'door') { const osc = audioCtx.createOscillator(); osc.type = 'triangle'; osc.frequency.setValueAtTime(type === 'break' ? 120 : 180, now); osc.frequency.exponentialRampToValueAtTime(40, now + 0.1); gain.gain.setValueAtTime(0.15, now); gain.gain.linearRampToValueAtTime(0, now + 0.1); osc.connect(gain); osc.start(); osc.stop(now + 0.1); }
+else if (type === 'eat' || type === 'pop') { const osc = audioCtx.createOscillator(); osc.type = 'sine'; osc.frequency.setValueAtTime(500, now); osc.frequency.exponentialRampToValueAtTime(800, now + 0.1); gain.gain.setValueAtTime(0.3, now); gain.gain.linearRampToValueAtTime(0, now + 0.1); osc.connect(gain); osc.start(); osc.stop(now + 0.1); }
+else if (type === 'explode') { const noise = audioCtx.createBufferSource(), bufferSize = audioCtx.sampleRate * 0.5, buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate), data = buffer.getChannelData(0); for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1; noise.buffer = buffer; const filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.setValueAtTime(800, now);
+filter.frequency.exponentialRampToValueAtTime(50, now + 0.5); gain.gain.setValueAtTime(0.6, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5); noise.connect(filter); filter.connect(gain); noise.start(); }
+}
+function createDoorTexture() { const canvas = document.createElement('canvas'); canvas.width = 16; canvas.height = 32; const ctx = canvas.getContext('2d'); ctx.fillStyle = '#6b4c2a'; ctx.fillRect(0,0,16,32); ctx.fillStyle = '#8f6a3f'; ctx.fillRect(2,2,12,12); ctx.fillRect(2,18,12,12); ctx.clearRect(4, 4, 8, 8); ctx.fillStyle = '#332211'; ctx.fillRect(12, 16, 2, 2); const tex = new THREE.CanvasTexture(canvas); tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; return tex; }
+const doorMat = new THREE.MeshLambertMaterial({ map: createDoorTexture(), transparent: true, alphaTest: 0.1, side: THREE.DoubleSide });
+function createDoorMesh(dir) { const group = new THREE.Group(), geo = new THREE.BoxGeometry(1, 2, 0.15); geo.translate(0.5, 0, 0); const mesh = new THREE.Mesh(geo, doorMat); mesh.position.set(-0.5, 0.5, 0.425); group.add(mesh); group.rotation.y = dir * -(Math.PI / 2); group.userData.isDoor = true; return group; }
+
+function onBlockDestroyed(x, y, z) {
+  let dirs = [[1,0,0], [-1,0,0], [0,1,0], [0,-1,0], [0,0,1], [0,0,-1]];
+  for (let d of dirs) { let nx = x + d[0], ny = y + d[1], nz = z + d[2]; if (isWater(getBlockIdAt(nx, ny, nz))) addWaterUpdate(nx, ny, nz); }
+}
+function onBlockPlaced(x, y, z) {
+  let dirs = [[1,0,0], [-1,0,0], [0,1,0], [0,-1,0], [0,0,1], [0,0,-1]];
+  for (let d of dirs) { let nx = x + d[0], ny = y + d[1], nz = z + d[2]; if (isWater(getBlockIdAt(nx, ny, nz))) addWaterUpdate(nx, ny, nz); }
+}
+
+function setBlockIdAt(gx, gy, gz, id) {
+if (gy < 0 || gy >= CHUNK_HEIGHT) return;
+const cx = Math.floor(gx / CHUNK_SIZE), cz = Math.floor(gz / CHUNK_SIZE), key = `${cx},${cz}`;
+let chunk = chunks.get(key);
+if (!chunk) { generateChunk(cx, cz); chunk = chunks.get(key); }
+chunk.data[getLocalIndex(gx - cx * CHUNK_SIZE, gy, gz - cz * CHUNK_SIZE)] = id;
+if (id === 34) activeTorches.add(`${gx},${gy},${gz}`); else activeTorches.delete(`${gx},${gy},${gz}`);
+if(!bulkUpdate) needsWorldUpdate = true;
+}
+
+const orePatterns = [[2,2],[3,2],[4,3],[5,3],[2,4],[3,4],[10,3],[11,3],[12,4],[11,5],[3,10],[4,10],[2,11],[3,11],[4,12],[10,10],[11,10],[12,10],[9,11],[10,11],[11,11],[12,12],[10,13]];
+function createPixelTexture(color, id, faceIndex) {
+const size = 16, canvas = document.createElement('canvas'), ctx = canvas.getContext('2d'); canvas.width = size; canvas.height = size; let baseColor = color;
+if (id === 'stone' || id === 'coal_ore' || id === 'iron_ore' || id === 'gold_ore' || id === 'diamond_ore') {
+ctx.fillStyle = '#7a7a7a'; ctx.fillRect(0,0,16,16); for(let x=0; x<16; x++) for(let y=0; y<16; y++) if (Math.random() > 0.6) { ctx.fillStyle = Math.random() > 0.5 ? '#686868' : '#888888'; ctx.fillRect(x,y,1,1); } baseColor = null;
+} else if (id === 'grass' && faceIndex !== 2 && faceIndex !== 3) {
+ctx.fillStyle = BLOCKS[0].sideColor; ctx.fillRect(0, 0, size, size); ctx.fillStyle = color; for(let x=0; x<size; x++) ctx.fillRect(x, 0, 1, Math.floor(4 + (Math.sin(x*1.5)*1.5) + Math.random()*2)); baseColor = null;
+} else if (id === 'grass' && faceIndex === 3) baseColor = BLOCKS[0].sideColor;
+if (baseColor) { ctx.fillStyle = baseColor; ctx.fillRect(0, 0, size, size); }
+if (id === 'tnt' && faceIndex !== 2 && faceIndex !== 3) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 5, 16, 6); ctx.fillStyle = '#000'; ctx.font = 'bold 5px Arial'; ctx.fillText('TNT', 1, 10); } else if (id === 'tnt') { ctx.fillStyle = '#aa3333'; ctx.fillRect(0,0,16,16); }
+if (id === 'coal_ore' || id === 'iron_ore' || id === 'gold_ore' || id === 'diamond_ore') {
+let oreCol = (id === 'coal_ore') ? '#222222' : (id === 'iron_ore') ? '#e6b3b3' : (id === 'gold_ore') ? '#fcee4b' : '#4bedfc'; let highlight = (id === 'coal_ore') ? '#444' : '#fff';
+orePatterns.forEach(p => { ctx.fillStyle = oreCol; ctx.fillRect(p[0], p[1], 1, 1); if (Math.random() > 0.7) { ctx.fillStyle = highlight; ctx.fillRect(p[0], p[1], 1, 1); } });
+}
+if (id === 'torch') { ctx.clearRect(0,0,16,16); if (faceIndex === 2 || faceIndex === 3) { ctx.fillStyle = '#ffeeaa'; ctx.fillRect(0,0,16,16); } else { ctx.fillStyle = '#8b5a2b'; ctx.fillRect(0,6,16,10); ctx.fillStyle = '#ffaa00'; ctx.fillRect(0,2,16,4); ctx.fillStyle = '#ffeeaa'; ctx.fillRect(0,0,16,2); } }
+if (id === 'ladder') { ctx.clearRect(0,0,16,16); if (faceIndex === 4 || faceIndex === 5) { ctx.fillStyle = '#6b4220'; ctx.fillRect(0,0,2,16); ctx.fillRect(14,0,2,16); for(let i=3; i<16; i+=4) ctx.fillRect(2, i, 12, 2); } }
+if (id === 'chest') {
+if (faceIndex === 2 || faceIndex === 3) { ctx.fillStyle = '#8b5a2b'; ctx.fillRect(0,0,16,16); ctx.fillStyle = '#6b4220'; ctx.fillRect(1,1,14,1); ctx.fillRect(1,14,14,1); ctx.fillRect(1,1,1,14); ctx.fillRect(14,1,1,14); }
+else { ctx.fillStyle = '#8b5a2b'; ctx.fillRect(0,0,16,16); ctx.fillStyle = '#6b4220'; ctx.fillRect(1,1,14,1); ctx.fillRect(1,14,14,1); ctx.fillRect(1,1,1,14); ctx.fillRect(14,1,1,14); if (faceIndex === 0 || faceIndex === 1) { ctx.fillStyle = '#ccc'; ctx.fillRect(7,7,2,3); } }
+}
+for (let x = 0; x < size; x++) for (let y = 0; y < size; y++) {
+const rand = Math.random(); if (id === 'door' || id === 'door_open' || id === 'bed_dummy' || id === 'torch' || id === 'ladder') continue;
+if (id === 'glass') { if (x===0||x===15||y===0||y===15) { ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(x,y,1,1); } else if (rand > 0.9) { ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(x,y,1,1); } }
+else if (id === 'bricks' && (x % 8 === 0 || y % 8 === 0)) { ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x,y,1,1); }
+else if (id === 'planks' && x % 4 === 0) { ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fillRect(x,y,1,1); }
+else if ((id === 'cobblestone') && rand > 0.6) { ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(x,y,1,1); }
+else if ((id === 'water' || id.startsWith('water_flow')) && rand > 0.8) { ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(x,y,1,1); }
+else { if (rand > 0.85) { ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.fillRect(x,y,1,1); } else if (rand < 0.15) { ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(x,y,1,1); } }
+} const tex = new THREE.CanvasTexture(canvas); tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; return tex;
+}
+function createBlockMaterials(block) {
+ const materials = [];
+ for (let i = 0; i < 6; i++) {
+ let tex = createPixelTexture(block.color, block.id, i);
+ let matParams = { map: tex, transparent: block.transparent || false, opacity: block.opacity || 1.0, alphaTest: (block.id === 'leaf' || block.id === 'torch' || block.id === 'ladder') ? 0.5 : 0 };
+ if (block.id === 'torch') { matParams.emissive = new THREE.Color(0xffffff); matParams.emissiveMap = tex; }
+ materials.push(new THREE.MeshLambertMaterial(matParams));
+ } return materials;
+}
+function createBedMesh(dx, dz) {
+const group = new THREE.Group(); const frameMat = new THREE.MeshLambertMaterial({ color: 0x8b5a2b }); const frame = new THREE.Mesh(new THREE.BoxGeometry(1, 0.1875, 2), frameMat); frame.position.set(0, 0.1875/2, 0); group.add(frame);
+const redMat = new THREE.MeshLambertMaterial({ color: 0xcc0000 }); const mat = new THREE.Mesh(new THREE.BoxGeometry(1, 0.25, 2), redMat); mat.position.set(0, 0.1875 + 0.125, 0); group.add(mat);
+const whiteMat = new THREE.MeshLambertMaterial({ color: 0xffffff }); const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.125, 0.6), whiteMat); pillow.position.set(0, 0.1875 + 0.25 + 0.0625, -0.6); group.add(pillow); group.rotation.y = Math.atan2(dx, -dz); return group;
+}
+function createBoatMesh() {
+const group = new THREE.Group(); group.userData.isBoat = true; const mat = new THREE.MeshLambertMaterial({ color: 0xc78b4a });
+const createPart = (w, h, d, px, py, pz) => { const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); mesh.position.set(px, py, pz); const edge = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: 0x000000 })); mesh.add(edge); return mesh; };
+group.add(createPart(1.2, 0.1, 1.6, 0, 0, 0)); group.add(createPart(0.1, 0.4, 1.6, -0.55, 0.25, 0)); group.add(createPart(0.1, 0.4, 1.6, 0.55, 0.25, 0)); group.add(createPart(1.0, 0.4, 0.1, 0, 0.25, -0.75)); group.add(createPart(1.0, 0.4, 0.1, 0, 0.25, 0.75)); group.userData.vel = new THREE.Vector3(); return group;
+}
+function createMobMesh(type) {
+const group = new THREE.Group(); group.userData.type = type; group.userData.vel = new THREE.Vector3(0,0,0);
+group.userData.life = (type==='zombie' || type==='creeper') ? 20 : 10; group.userData.stateTime = 0; group.userData.state = 'idle'; group.userData.dir = Math.random() * Math.PI * 2;
+const addBox = (w, h, d, color, x, y, z) => { const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({color: color})); mesh.position.set(x, y, z); group.add(mesh); return mesh; };
+if (type === 'pig') {
+const col = 0xf0abaa; addBox(0.6, 0.4, 0.8, col, 0, 0.4, 0); addBox(0.4, 0.4, 0.4, col, 0, 0.6, 0.4);
+addBox(0.15, 0.2, 0.15, col, -0.2, 0.1, -0.3); addBox(0.15, 0.2, 0.15, col, 0.2, 0.1, -0.3); addBox(0.15, 0.2, 0.15, col, -0.2, 0.1, 0.3); addBox(0.15, 0.2, 0.15, col, 0.2, 0.1, 0.3); group.userData.height = 0.8;
+} else if (type === 'sheep') {
+const bCol = 0xffffff, fCol = 0xcccccc, lCol = 0xaaaaaa; addBox(0.6, 0.5, 0.9, bCol, 0, 0.5, 0); addBox(0.4, 0.4, 0.4, fCol, 0, 0.7, 0.45);
+addBox(0.15, 0.3, 0.15, lCol, -0.2, 0.15, -0.3); addBox(0.15, 0.3, 0.15, lCol, 0.2, 0.15, -0.3); addBox(0.15, 0.3, 0.15, lCol, -0.2, 0.15, 0.3); addBox(0.15, 0.3, 0.15, lCol, 0.2, 0.15, 0.3); group.userData.height = 0.9;
+} else if (type === 'zombie') {
+const hCol = 0x3aa85c, sCol = 0x00aaff, pCol = 0x4444d0; addBox(0.4, 0.6, 0.2, sCol, 0, 0.9, 0); addBox(0.4, 0.4, 0.4, hCol, 0, 1.4, 0);
+addBox(0.2, 0.6, 0.2, sCol, -0.3, 0.9, 0.1); addBox(0.2, 0.6, 0.2, sCol, 0.3, 0.9, 0.1); addBox(0.2, 0.6, 0.2, pCol, -0.1, 0.3, 0); addBox(0.2, 0.6, 0.2, pCol, 0.1, 0.3, 0); group.userData.height = 1.6;
+} else if (type === 'creeper') {
+const col = 0x22cc22; addBox(0.4, 0.6, 0.2, col, 0, 0.7, 0); addBox(0.4, 0.4, 0.4, col, 0, 1.2, 0);
+addBox(0.2, 0.3, 0.2, col, -0.2, 0.15, -0.2); addBox(0.2, 0.3, 0.2, col, 0.2, 0.15, -0.2); addBox(0.2, 0.3, 0.2, col, -0.2, 0.15, 0.2); addBox(0.2, 0.3, 0.2, col, 0.2, 0.15, 0.2); group.userData.height = 1.4;
+} return group;
+}
+function spawnDroppedItem(x, y, z, id, customVel = null, amount = 1) {
+if (id === 0 || id === 10 || id === 7 || (id >= 52 && id <= 58)) return;
+if (id === 8 && Math.random() < 0.1) id = 28; if (id === 8) return;
+if (id === 1) id = 19; if (id === 2) id = 13; if (id === 33) id = 36; if (id === 37) id = 38; if (id === 39) id = 40; if (id === 41) id = 42;
+if (id === 6) return;
+if (id === 44) {
+for(let k=0; k<4*amount; k++) {
+const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshLambertMaterial({ color: BLOCKS_BY_ID[45].color }));
+mesh.position.set(x, y, z); mesh.userData = { id: 45, velocity: new THREE.Vector3((Math.random()-0.5)*3, 2, (Math.random()-0.5)*3), life: 300, pickupDelay: 1.5, count: 1 };
+scene.add(mesh); droppedItems.push(mesh);
+} return;
+}
+const bDef = BLOCKS_BY_ID[id]; if(!bDef) return;
+const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshLambertMaterial({ color: bDef.color })); mesh.position.set(x, y, z);
+const vel = customVel ? customVel : new THREE.Vector3((Math.random()-0.5)*3, 2, (Math.random()-0.5)*3);
+mesh.userData = { id: id, velocity: vel, life: 300, pickupDelay: 1.5, count: amount }; scene.add(mesh); droppedItems.push(mesh);
+}
+
+function updateDroppedItems(delta) {
+const pC = camera.position.clone(); pC.y -= PLAYER_HEIGHT * 0.5;
+for (let i = droppedItems.length - 1; i >= 0; i--) {
+const item = droppedItems[i];
+if(item.userData.pickupDelay > 0) item.userData.pickupDelay -= delta;
+const dist = item.position.distanceTo(pC);
+
+// 強力な引き寄せ (マグネット機能)
+if (item.userData.pickupDelay <= 0 && dist < 5.0 && gameState === 'playing' && !ridingBoat && !isCreative) {
+    const dir = pC.clone().sub(item.position).normalize();
+    item.userData.velocity.add(dir.multiplyScalar(50 * delta));
+    item.position.x += dir.x * 5 * delta;
+    item.position.y += dir.y * 5 * delta;
+    item.position.z += dir.z * 5 * delta;
+}
+
+let iX = Math.round(item.position.x), iY = Math.floor(item.position.y), iZ = Math.round(item.position.z);
+let currentId = getBlockIdAt(iX, iY, iZ);
+
+if (isWater(currentId)) {
+    let flowDir = getWaterFlowDir(iX, iY, iZ);
+    item.userData.velocity.x += flowDir.x * 5 * delta;
+    item.userData.velocity.z += flowDir.z * 5 * delta;
+    item.userData.velocity.y -= GRAVITY * 0.05 * delta;
+} else {
+    item.userData.velocity.y -= GRAVITY * 0.5 * delta;
+}
+
+const nextY = item.position.y + item.userData.velocity.y * delta;
+if (isSolid(getBlockIdAt(Math.round(item.position.x), Math.floor(nextY - 0.1), Math.round(item.position.z)))) {
+item.userData.velocity.y = 0; item.userData.velocity.x *= 0.8; item.userData.velocity.z *= 0.8;
+item.position.y = Math.floor(nextY) + 0.6;
+} else { item.position.y = nextY; }
+item.position.x += item.userData.velocity.x * delta; item.position.z += item.userData.velocity.z * delta; item.rotation.y += delta * 2;
+
+if (item.userData.pickupDelay <= 0 && dist < 1.5 && gameState === 'playing' && !ridingBoat) {
+if (!isCreative) { let remain = giveItem(item.userData.id, item.userData.count); if (remain < item.userData.count) playSound('pop'); if (remain === 0) { scene.remove(item); droppedItems.splice(i, 1); continue; } else { item.userData.count = remain; } }
+else { scene.remove(item); droppedItems.splice(i, 1); continue; }
+}
+item.userData.life -= delta; if (item.userData.life <= 0) { scene.remove(item); droppedItems.splice(i, 1); }
+}
+}
+function getLocalIndex(lx, ly, lz) { return (lx * CHUNK_SIZE + lz) * CHUNK_HEIGHT + ly; }
+
+function getElevation(gx, gz) {
+  let cont = simplex.noise2D(gx * 0.001, gz * 0.001);
+  let river = Math.abs(simplex.noise2D(gx * 0.003, gz * 0.003 + 1000));
+  let erosion = simplex.noise2D(gx * 0.002, gz * 0.002 + 2000);
+  let detail = simplex.noise2D(gx * 0.02, gz * 0.02);
+  let h = WATER_LEVEL;
+  
+  let riverDepth = 0;
+  if (river < 0.05) riverDepth = (0.05 - river) * 200;
+
+  if (cont < -0.2) {
+      h += (cont + 0.2) * 30 + detail * 2;
+  } else if (cont < 0.0) {
+      h += cont * 10 + detail * 1;
+  } else {
+      let baseH = cont * 10;
+      if (erosion < -0.1) {
+          h += baseH + detail * 2;
+      } else {
+          let nx = gx * 0.004; let nz = gz * 0.004;
+          let ridge = 1.0 - Math.abs(simplex.noise2D(nx, nz));
+          ridge = Math.pow(ridge, 2); 
+          let blend = Math.min(1.0, (erosion + 0.1) / 0.4);
+          let hillHeight = ridge * 40 * blend;
+          h += baseH + hillHeight + detail * 3;
+      }
+  }
+
+  h -= riverDepth;
+  let finalH = Math.floor(h);
+  if (finalH < 1) finalH = 1;
+  if (finalH > CHUNK_HEIGHT - 20) finalH = CHUNK_HEIGHT - 20;
+  return finalH;
+}
+
+function generateChunk(cx, cz) {
+const key = `${cx},${cz}`; if (chunks.has(key)) return; const data = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE * CHUNK_HEIGHT);
+let bName = "平原";
+for(let x=0; x<CHUNK_SIZE; x++) for(let z=0; z<CHUNK_SIZE; z++) {
+const gx = cx * CHUNK_SIZE + x, gz = cz * CHUNK_SIZE + z, h = getElevation(gx, gz); let tNoise = simplex.noise2D(gx * 0.005, gz * 0.005); let topBlock = 1, subBlock = 19; bName = "平原";
+
+let cont = simplex.noise2D(gx * 0.001, gz * 0.001);
+if (cont < -0.1) { bName = "海"; topBlock = 3; subBlock = 3; }
+else if (cont < 0.05 && h <= WATER_LEVEL) { bName = "砂浜"; topBlock = 3; subBlock = 3; }
+else {
+    if (tNoise < -0.45) { topBlock = 3; subBlock = 3; bName = "砂漠"; } else if (h > WATER_LEVEL + 25) { topBlock = 2; subBlock = 2; bName = "高山"; } else if (tNoise > 0.45 && h > WATER_LEVEL + 15) { topBlock = 11; subBlock = 19; bName = "雪原"; } else if (tNoise > 0.1) bName = "森";
+}
+
+if (h < WATER_LEVEL && bName !== "海" && bName !== "砂浜") bName = "川";
+if (Math.round(camera.position.x) === gx && Math.round(camera.position.z) === gz) currentBiomeName = bName;
+
+let dirtDepth = 3 + Math.floor(Math.abs(simplex.noise2D(gx * 0.1, gz * 0.1)) * 2);
+let caveFloor = 4 + Math.floor((simplex.noise2D(gx * 0.03, gz * 0.03) + 1) * 6);
+let caveCeil = caveFloor + 5 + Math.floor((simplex.noise2D(gx * 0.05, gz * 0.05 + 50) + 1) * 5);
+let isCaveCol = Math.abs(simplex.noise2D(gx * 0.015, gz * 0.015)) < 0.08;
+let isCaveRoom = simplex.noise2D(gx * 0.03, gz * 0.03 + 100) > 0.6;
+let baseCave = isCaveCol || isCaveRoom;
+
+for(let y = h; y >= 0; y--) {
+let type = subBlock;
+if (y === h) type = topBlock; else if (y === 0) type = 10;
+else if (y < h - dirtDepth) {
+type = 2; let r = Math.random();
+if (r < 0.04 && y < WATER_LEVEL + 30) type = 33; else if (r < 0.06 && y < WATER_LEVEL) type = 37; else if (r < 0.07 && y < 30) type = 39; else if (r < 0.073 && y < 15) type = 41; 
+}
+
+let isAir = false;
+if (y > 4 && y <= h) {
+    if (baseCave && y >= caveFloor && y <= caveCeil && y < h - 3) isAir = true;
+    let n1 = simplex.noise3D(gx * 0.04, y * 0.04, gz * 0.04);
+    let n2 = simplex.noise3D(gx * 0.04 + 100, y * 0.04 + 100, gz * 0.04 + 100);
+    let threshold = 0.04; 
+    let depth = h - y;
+    if (depth < 5) threshold *= (depth / 5.0); 
+    if (Math.abs(n1) < threshold && Math.abs(n2) < threshold) isAir = true;
+    let nRoom = simplex.noise3D(gx * 0.02, y * 0.02, gz * 0.02);
+    if (nRoom > 0.65 && depth > 5) isAir = true;
+}
+if (isAir && y <= WATER_LEVEL) type = 7; 
+else if (isAir) type = 0;
+
+data[getLocalIndex(x, y, z)] = type;
+if (type === 34) activeTorches.add(`${gx},${y},${gz}`);
+}
+if (h < WATER_LEVEL) for(let y = h + 1; y <= WATER_LEVEL; y++) data[getLocalIndex(x, y, z)] = 7;
+
+if (h >= WATER_LEVEL && h < CHUNK_HEIGHT - 6) {
+if ((bName === "平原" || bName === "森" || bName === "雪原") && x >= 3 && x <= CHUNK_SIZE - 4 && z >= 3 && z <= CHUNK_SIZE - 4 && data[getLocalIndex(x, h, z)] === topBlock) {
+let chance = bName === "森" ? 0.08 : (bName === "雪原" ? 0.02 : 0.01); if (h > WATER_LEVEL + 20) chance = 0;
+if (Math.random() < chance) { const treeH = 4 + Math.floor(Math.random()*2); for(let ty=1; ty<=treeH; ty++) data[getLocalIndex(x, h+ty, z)] = 4; for(let lx=-2; lx<=2; lx++) for(let lz=-2; lz<=2; lz++) for(let ly=0; ly<=2; ly++) if (Math.abs(lx) + Math.abs(lz) <= 3 - ly) { const ltx = x+lx, lty = h+treeH-1+ly, ltz = z+lz; if (data[getLocalIndex(ltx, lty, ltz)] === 0) data[getLocalIndex(ltx, lty, ltz)] = 8; } }
+} else if (bName === "砂漠" && Math.random() < 0.02 && data[getLocalIndex(x, h, z)] === topBlock) { const cH = 2 + Math.floor(Math.random()*2); for(let ty=1; ty<=cH; ty++) data[getLocalIndex(x, h+ty, z)] = 9; }
+}
+}
+chunks.set(key, { data, cx, cz });
+}
+function getBlockIdAt(gx, gy, gz) { if (gy < 0 || gy >= CHUNK_HEIGHT) return 0; const cx = Math.floor(gx / CHUNK_SIZE), cz = Math.floor(gz / CHUNK_SIZE), chunk = chunks.get(`${cx},${cz}`); return chunk ? chunk.data[getLocalIndex(gx - cx * CHUNK_SIZE, gy, gz - cz * CHUNK_SIZE)] : 0; }
+function isSolid(id) { return id > 0 && !isWater(id) && id !== 20 && id !== 24 && id !== 26 && id !== 27 && id !== 51; }
+function checkGlobalExposed(gx, gy, gz, myId) { 
+const id = getBlockIdAt(gx, gy, gz); if (id === 0) return true; 
+const myIsWater = isWater(myId), targetIsWater = isWater(id);
+if (myIsWater && targetIsWater) return false;
+if (myId === 6 && id === 6) return false; return !BLOCKS_BY_ID[id].isOpaque; 
+}
+function updateWorldMeshes() {
+Object.values(instancedMeshes).forEach(im => im.count = 0); const px = Math.floor(camera.position.x / CHUNK_SIZE), pz = Math.floor(camera.position.z / CHUNK_SIZE);
+chunks.forEach(chunk => {
+if(Math.abs(chunk.cx - px) > RENDER_DIST || Math.abs(chunk.cz - pz) > RENDER_DIST) return;
+const data = chunk.data, cx_gx = chunk.cx * CHUNK_SIZE, cz_gz = chunk.cz * CHUNK_SIZE;
+for (let x = 0; x < CHUNK_SIZE; x++) for (let z = 0; z < CHUNK_SIZE; z++) for (let y = 0; y < CHUNK_HEIGHT; y++) {
+const idx = (x * CHUNK_SIZE + z) * CHUNK_HEIGHT + y, id = data[idx], gx = cx_gx + x, gz = cz_gz + z;
+if (id > 0 && id !== 18 && id !== 20 && id !== 24 && id !== 26 && id !== 27) {
+let exposed = false;
+if (y === 0 || y === CHUNK_HEIGHT - 1) exposed = true;
+else {
+const u = data[idx + 1], d = data[idx - 1];
+if (u === 0 || (!BLOCKS_BY_ID[u].isOpaque && u !== id && !(isWater(u) && isWater(id)))) exposed = true; 
+else if (d === 0 || (!BLOCKS_BY_ID[d].isOpaque && d !== id && !(isWater(d) && isWater(id)))) exposed = true;
+else {
+if (x > 0) { const l = data[idx - CHUNK_HEIGHT * CHUNK_SIZE]; if (l === 0 || (!BLOCKS_BY_ID[l].isOpaque && l !== id && !(isWater(l) && isWater(id)))) exposed = true; } else if (checkGlobalExposed(gx - 1, y, gz, id)) exposed = true;
+if (!exposed) { if (x < CHUNK_SIZE - 1) { const r = data[idx + CHUNK_HEIGHT * CHUNK_SIZE]; if (r === 0 || (!BLOCKS_BY_ID[r].isOpaque && r !== id && !(isWater(r) && isWater(id)))) exposed = true; } else if (checkGlobalExposed(gx + 1, y, gz, id)) exposed = true; }
+if (!exposed) { if (z > 0) { const f = data[idx - CHUNK_HEIGHT]; if (f === 0 || (!BLOCKS_BY_ID[f].isOpaque && f !== id && !(isWater(f) && isWater(id)))) exposed = true; } else if (checkGlobalExposed(gx, y, gz - 1, id)) exposed = true; }
+if (!exposed) { if (z < CHUNK_SIZE - 1) { const b = data[idx + CHUNK_HEIGHT]; if (b === 0 || (!BLOCKS_BY_ID[b].isOpaque && b !== id && !(isWater(b) && isWater(id)))) exposed = true; } else if (checkGlobalExposed(gx, y, gz + 1, id)) exposed = true; }
+}
+}
+if (exposed) {
+const im = instancedMeshes[BLOCKS_BY_ID[id].id];
+if (im && im.count < im.instanceMatrix.count) {
+const arr = im.instanceMatrix.array, i16 = im.count * 16;
+let scaleY = 1.0, posY = y;
+if (id >= 52 && id <= 58) { 
+    let upId = getBlockIdAt(gx, y + 1, gz);
+    if (isWater(upId)) { scaleY = 1.0; posY = y; } 
+    else { scaleY = 1.0 - (id - 51) / 8.0; posY = y - (1.0 - scaleY) / 2; } 
+} else if (id === 7) {
+    let upId = getBlockIdAt(gx, y + 1, gz);
+    if (!isWater(upId)) { scaleY = 0.9; posY = y - 0.05; } 
+}
+arr[i16]=1; arr[i16+1]=0; arr[i16+2]=0; arr[i16+3]=0; arr[i16+4]=0; arr[i16+5]=scaleY; arr[i16+6]=0; arr[i16+7]=0; arr[i16+8]=0; arr[i16+9]=0; arr[i16+10]=1; arr[i16+11]=0; arr[i16+12]=gx; arr[i16+13]=posY; arr[i16+14]=gz; arr[i16+15]=1; im.count++;
+}
+}
+}
+}
+});
+Object.values(instancedMeshes).forEach(im => im.instanceMatrix.needsUpdate = true); needsWorldUpdate = false;
+}
+function spawnParticles(x, y, z, id, count = 15) { if (id === 0) return; const b = BLOCKS_BY_ID[id] || {color:'#dddddd'}; const color = new THREE.Color(b.color); for (let i = 0; i < count; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.15), new THREE.MeshBasicMaterial({ color: color })); p.position.set(x + (Math.random()-0.5), y + (Math.random()-0.5), z + (Math.random()-0.5)); p.userData.velocity = new THREE.Vector3((Math.random()-0.5)*4, Math.random()*4, (Math.random()-0.5)*4); p.userData.life = 0.5 + Math.random()*0.5; scene.add(p); particles.push(p); } }
+function spawnSmokeParticles(x, y, z, count = 20) { for (let i = 0; i < count; i++) { const shade = 0.6 + Math.random() * 0.4, color = new THREE.Color(shade, shade, shade), p = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 0.25), new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.8 })); p.position.set(x + (Math.random()-0.5), y + (Math.random()-0.5), z + (Math.random()-0.5)); p.userData.velocity = new THREE.Vector3((Math.random()-0.5)*2, Math.random()*2 + 1, (Math.random()-0.5)*2); p.userData.life = 1.0 + Math.random() * 1.5; p.userData.isSmoke = true; scene.add(p); particles.push(p); } }
+
+function createExplosion(x, y, z, radius = 3.5) {
+playSound('explode'); bulkUpdate = true;
+let isInWater = false;
+for(let dy=-1; dy<=1; dy++) { if(isWater(getBlockIdAt(x, Math.floor(y)+dy, z))) isInWater = true; }
+let actualRadius = isInWater ? radius * 0.3 : radius; let rSq = actualRadius * actualRadius;
+for (let dx = -radius; dx <= radius; dx++) { for (let dy = -radius; dy <= radius; dy++) { for (let dz = -radius; dz <= radius; dz++) {
+if (dx*dx + dy*dy + dz*dz <= rSq) {
+const gx = Math.round(x + dx), gy = Math.round(y + dy), gz = Math.round(z + dz), id = getBlockIdAt(gx, gy, gz);
+if (id > 0 && id !== 10) {
+if (id === 5 && (dx !== 0 || dy !== 0 || dz !== 0)) { setBlockIdAt(gx, gy, gz, 0); setTimeout(() => createExplosion(gx, gy, gz, 3.5), 150 + Math.random() * 200); }
+else {
+if (id === 49) { const key = `${gx},${gy},${gz}`; if (chestData[key]) { chestData[key].forEach(item => { if (item) spawnDroppedItem(gx, gy, gz, item.id, null, item.count); }); delete chestData[key]; } }
+setBlockIdAt(gx, gy, gz, 0); if (Math.random() > 0.8) spawnParticles(gx, gy, gz, id, 2); if(!isCreative) spawnDroppedItem(gx, gy, gz, id);
+onBlockDestroyed(gx, gy, gz);
+}
+}
+}
+} } }
+bulkUpdate = false; needsWorldUpdate = true;
+const dist = camera.position.distanceTo(new THREE.Vector3(x, y, z));
+if (dist <= actualRadius + 2 && !isCreative) { const dmg = Math.floor((actualRadius + 2 - dist) * 3); if (dmg > 0) takeDamage(dmg); }
+for (let i = mobs.length - 1; i >= 0; i--) {
+const m = mobs[i]; if(m.userData.isTNT) continue;
+const mDist = m.position.distanceTo(new THREE.Vector3(x, y, z));
+if (mDist <= actualRadius + 2) {
+const dmg = Math.floor((actualRadius + 2 - mDist) * 5);
+if (dmg > 0) {
+m.userData.life -= dmg;
+m.children.forEach(c => { if(c.material) { if(Array.isArray(c.material)) c.material.forEach(mat => { if(mat.emissive) mat.emissive.setHex(0xaa0000); }); else if(c.material.emissive) c.material.emissive.setHex(0xaa0000); } });
+setTimeout(() => { if(m && m.children) m.children.forEach(c => { if(c.material) { if(Array.isArray(c.material)) c.material.forEach(mat => { if(mat.emissive) mat.emissive.setHex(0x000000); }); else if(c.material.emissive) c.material.emissive.setHex(0x000000); } }); }, 200);
+const dir = m.position.clone().sub(new THREE.Vector3(x,y,z)).normalize();
+m.userData.vel.x = dir.x * 10; m.userData.vel.y = 8; m.userData.vel.z = dir.z * 10;
+if (m.userData.life <= 0) {
+if (!isCreative && m.userData.type === 'sheep') { spawnDroppedItem(m.position.x, m.position.y, m.position.z, resolveBlockId('feather')); spawnDroppedItem(m.position.x, m.position.y, m.position.z, resolveBlockId('wool')); }
+if (!isCreative && m.userData.type === 'pig') spawnDroppedItem(m.position.x, m.position.y, m.position.z, resolveBlockId('meat'));
+if (!isCreative && m.userData.type === 'creeper') spawnDroppedItem(m.position.x, m.position.y, m.position.z, resolveBlockId('gunpowder'), null, 1 + Math.floor(Math.random()*3));
+scene.remove(m); mobs.splice(i, 1); spawnParticles(m.position.x, m.position.y, m.position.z, 2, 20);
+}
+}
+}
+} triggerSave();
+}
+function init() {
+scene = new THREE.Scene();
+scene.background = new THREE.Color(skyColor); scene.fog = new THREE.Fog(fogColor, 10, RENDER_DIST * CHUNK_SIZE + 8);
+camera = new THREE.PerspectiveCamera(70, window.innerWidth/window.innerHeight, 0.1, 1000); camera.rotation.order = 'YXZ';
+renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" }); renderer.setSize(window.innerWidth, window.innerHeight); renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25)); document.body.appendChild(renderer.domElement);
+clock = new THREE.Clock(); let savedSeed = localStorage.getItem('minejs_seed'); if(!savedSeed) { savedSeed = Math.random().toString(); localStorage.setItem('minejs_seed', savedSeed); } simplex = new SimplexNoise(savedSeed);
+scene.add(new THREE.AmbientLight(0xffffff, 0.4)); sunLight = new THREE.DirectionalLight(0xffffff, 0.8); scene.add(sunLight);
+createSkyBodies(); createClouds(); createStars();
+for(let i=0; i<MAX_LIGHTS; i++) { let l = new THREE.PointLight(0xffdd88, 1.2, 15); l.position.set(0, -1000, 0); scene.add(l); lightPool.push(l); }
+const geo = new THREE.BoxGeometry(1, 1, 1);
+const torchGeo = new THREE.BoxGeometry(0.1, 0.6, 0.1); torchGeo.translate(0, -0.2, 0);
+const ladderGeo = new THREE.BoxGeometry(0.8, 1, 0.05);
+BLOCKS.forEach(b => {
+if (!b.nonPlaceable && !b.isItem) {
+let geometry = geo;
+if (b.id === 'torch') geometry = torchGeo; else if (b.id === 'ladder') geometry = ladderGeo;
+const im = new THREE.InstancedMesh(geometry, createBlockMaterials(b), MAX_INSTANCES);
+im.count = 0; im.frustumCulled = false; scene.add(im); instancedMeshes[b.id] = im;
+}
+});
+highlightBox = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.002, 1.002, 1.002)), new THREE.LineBasicMaterial({ color: 0x000000, linewidth: 2 })); highlightBox.visible = false; scene.add(highlightBox);
+if(!loadWorld()) respawn(); updateModeUI();
+document.addEventListener('keydown', (e) => {
+if (gameState === 'chat' && e.key !== 'Escape' && e.key !== 'Enter') return;
+if (e.key === 't' || e.key === '/') { if (gameState === 'playing') { e.preventDefault(); openTerminal(e.key === '/' ? '/' : ''); } }
+else if (e.key === 'e' || e.key === 'E') { if (gameState === 'playing') { if (isCreative) openCreativeInventory(); else openInventoryScreen(); } else if (gameState === 'inventory' || gameState === 'creative_inv' || gameState === 'chest') { closeAllScreens(); } }
+else if (e.key === 'q' || e.key === 'Q') { if(gameState === 'playing') dropActiveItem(); }
+else if (e.key >= '1' && e.key <= '9' && gameState === 'playing') { const idx = parseInt(e.key) - 1; setActiveSlot(idx); }
+else { handleKey(e.code, true); }
+});
+document.addEventListener('keyup', (e) => handleKey(e.code, false)); document.addEventListener('mousedown', onMouseDown);
+document.addEventListener('contextmenu', e => { if (gameState === 'playing') e.preventDefault(); });
+document.addEventListener('click', (e) => { if (gameState === 'playing' && !document.pointerLockElement) { try { document.body.requestPointerLock(); } catch(e) {} } });
+document.getElementById('btn-singleplayer').addEventListener('click', () => { document.getElementById('title-screen').style.display = 'none'; gameState = 'playing'; document.body.requestPointerLock(); if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); });
+document.getElementById('btn-newworld').addEventListener('click', () => { localStorage.removeItem('minejs_world'); let newSeed = Math.random().toString(); localStorage.setItem('minejs_seed', newSeed); chunks.clear(); chunkQueue = []; simplex = new SimplexNoise(newSeed); boats.forEach(b => scene.remove(b)); boats = []; beds.forEach(b => scene.remove(b.mesh)); beds = []; doors.forEach(d => scene.remove(d.mesh)); doors = []; mobs.forEach(m => scene.remove(m)); mobs = []; droppedItems.forEach(d => scene.remove(d)); droppedItems = []; customSpawnPoint = null; chestData = {}; activeTorches.clear(); waterUpdateQueue.clear(); inventory = Array(TOTAL_INV_SIZE).fill(null); timeOfDay = 6000; isCreative = false; respawn(); updateModeUI(); document.getElementById('title-screen').style.display = 'none'; gameState = 'playing'; document.body.requestPointerLock(); if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); });
+document.getElementById('btn-deletesave').addEventListener('click', () => { if(confirm("本当にセーブデータを削除しますか？\n(世界がリセットされます)")) { localStorage.removeItem('minejs_world'); localStorage.removeItem('minejs_seed'); alert("セーブデータを削除しました。"); location.reload(); } });
+document.getElementById('btn-resume').addEventListener('click', () => { document.getElementById('pause-screen').style.display = 'none'; gameState = 'playing'; document.body.requestPointerLock(); });
+document.getElementById('btn-quit').addEventListener('click', () => { saveWorld(); gameState = 'title'; document.getElementById('pause-screen').style.display = 'none'; document.getElementById('title-screen').style.display = 'flex'; camera.rotation.set(-0.3, camera.rotation.y, 0); });
+document.getElementById('btn-respawn').addEventListener('click', () => { document.getElementById('death-screen').style.display = 'none'; gameState = 'playing'; respawn(); document.body.requestPointerLock(); });
+document.getElementById('btn-title-from-death').addEventListener('click', () => { document.getElementById('death-screen').style.display = 'none'; respawn(); gameState = 'title'; document.getElementById('title-screen').style.display = 'flex'; camera.rotation.set(-0.3, 0, 0); });
+document.addEventListener('pointerlockchange', () => {
+if (document.pointerLockElement) { if (gameState === 'paused' || gameState === 'title') { gameState = 'playing'; document.getElementById('title-screen').style.display = 'none'; document.getElementById('pause-screen').style.display = 'none'; } }
+else {
+if (isIntendedExit) isIntendedExit = false;
+else if (gameState === 'playing' || gameState === 'chat' || gameState === 'inventory' || gameState === 'creative_inv' || gameState === 'chest') {
+document.getElementById('terminal-screen').style.display = 'none'; document.getElementById('inventory-screen').style.display = 'none'; document.getElementById('creative-screen').style.display = 'none'; document.getElementById('chest-screen').style.display = 'none';
+gameState = 'paused'; document.getElementById('pause-screen').style.display = 'flex'; moveF = false; moveB = false; moveL = false; moveR = false; jumpPressed = false;
+if(cursorItem) { let remain = giveItem(cursorItem.id, cursorItem.count); if (remain > 0) spawnDroppedItem(camera.position.x, camera.position.y, camera.position.z, cursorItem.id, null, remain); cursorItem = null; updateCursorItemUI(); }
+}
+}
+});
+document.addEventListener('mousemove', (e) => { if(document.pointerLockElement && gameState === 'playing') { camera.rotation.y -= e.movementX * 0.002; camera.rotation.x = Math.max(-Math.PI/2, Math.min(Math.PI/2, camera.rotation.x - e.movementY * 0.002)); } });
+animate();
+}
+function setActiveSlot(index) { if(index >= 0 && index < HOTBAR_SIZE) { activeSlot = index; renderInventoryUI(); } }
+function handleKey(code, val) {
+if(gameState !== 'playing') return;
+if(code === 'KeyW') moveF = val; if(code === 'KeyS') moveB = val; if(code === 'KeyA') moveL = val; if(code === 'KeyD') moveR = val; if(code === 'ShiftLeft') isSprinting = val;
+if(code === 'Space') { jumpPressed = val; if(val && !ridingBoat) { if(inWater) velocity.y = 5.0; else if(canJump && !isFlying) { velocity.y = JUMP_FORCE; canJump = false; } } }
+if(val && (code === 'ArrowRight' || code === 'ArrowLeft')) { if (code === 'ArrowRight') setActiveSlot((activeSlot + 1) % HOTBAR_SIZE); if (code === 'ArrowLeft') setActiveSlot((activeSlot - 1 + HOTBAR_SIZE) % HOTBAR_SIZE); }
+if(val && code === 'KeyF') { if (ridingBoat) { ridingBoat = null; camera.position.y += 1.0; velocity.y = 5.0; } else if (targetedBoat) { ridingBoat = targetedBoat; ridingBoat.userData.vel.set(0,0,0); } }
+}
+function onMouseDown(e) {
+if(gameState !== 'playing' || !document.pointerLockElement) return;
+const activeItemData = inventory[activeSlot]; const activeItem = activeItemData ? BLOCKS_BY_ID[activeItemData.id] : null;
+if (e.button === 2 && activeItem && !isCreative && (activeItem.id === 'apple' || activeItem.id === 'meat')) {
+if (health < maxHealth) { const healAmount = (activeItem.id === 'apple') ? 1 : 3; if (consumeActiveItem()) { health = Math.min(maxHealth, health + healAmount); updateHealthUI(); playSound('eat'); showActionText(`+${healAmount} ❤️`); triggerSave(); }
+} else { showActionText("体力は満タンだ！"); } return;
+}
+if (targetedMob && !targetedMob.userData.isTNT && e.button === 0) {
+let dmg = 5;
+if (activeItem && activeItem.id === 'wooden_sword') dmg = 10; else if (activeItem && activeItem.id === 'stone_sword') dmg = 15; else if (activeItem && activeItem.id === 'iron_sword') dmg = 20; else if (activeItem && activeItem.id === 'diamond_sword') dmg = 30;
+if (isCreative) dmg = 100;
+targetedMob.userData.life -= dmg; targetedMob.userData.state = 'flee'; targetedMob.userData.stateTime = 3.0;
+targetedMob.userData.dir = Math.atan2(targetedMob.position.x - camera.position.x, targetedMob.position.z - camera.position.z);
+targetedMob.children.forEach(c => { if(c.material) { if(Array.isArray(c.material)) c.material.forEach(mat => { if(mat.emissive) mat.emissive.setHex(0xaa0000); }); else if(c.material.emissive) c.material.emissive.setHex(0xaa0000); } });
+setTimeout(() => { if(targetedMob && targetedMob.children) targetedMob.children.forEach(c => { if(c.material) { if(Array.isArray(c.material)) c.material.forEach(mat => { if(mat.emissive) mat.emissive.setHex(0x000000); }); else if(c.material.emissive) c.material.emissive.setHex(0x000000); } }); }, 200);
+const dir = new THREE.Vector3(); camera.getWorldDirection(dir); targetedMob.userData.vel.x = dir.x * 5; targetedMob.userData.vel.y = 4; targetedMob.userData.vel.z = dir.z * 5;
+if (targetedMob.userData.life <= 0) {
+if (!isCreative && targetedMob.userData.type === 'sheep') { spawnDroppedItem(targetedMob.position.x, targetedMob.position.y, targetedMob.position.z, resolveBlockId('feather')); spawnDroppedItem(targetedMob.position.x, targetedMob.position.y, targetedMob.position.z, resolveBlockId('wool')); }
+if (!isCreative && targetedMob.userData.type === 'pig') spawnDroppedItem(targetedMob.position.x, targetedMob.position.y, targetedMob.position.z, resolveBlockId('meat'));
+if (!isCreative && targetedMob.userData.type === 'creeper') spawnDroppedItem(targetedMob.position.x, targetedMob.position.y, targetedMob.position.z, resolveBlockId('gunpowder'), null, 1 + Math.floor(Math.random()*3));
+scene.remove(targetedMob); mobs.splice(mobs.indexOf(targetedMob), 1); spawnParticles(targetedMob.position.x, targetedMob.position.y, targetedMob.position.z, 2, 20);
+} playSound('break'); return;
+}
+if (targetedBoat && !ridingBoat && e.button === 0) { scene.remove(targetedBoat); boats.splice(boats.indexOf(targetedBoat), 1); spawnDroppedItem(targetedBoat.position.x, targetedBoat.position.y, targetedBoat.position.z, 18); playSound('break'); return; }
+if (targetedDoor) {
+let doorData = doors.find(d => d.mesh === targetedDoor);
+if (doorData) {
+if (e.button === 2) { doorData.open = !doorData.open; doorData.mesh.children[0].rotation.y = doorData.open ? Math.PI/2 : 0; let newId = doorData.open ? 27 : 26; setBlockIdAt(doorData.x, doorData.y, doorData.z, newId); setBlockIdAt(doorData.x, doorData.y + 1, doorData.z, newId); playSound('place'); triggerSave(); }
+else if (e.button === 0) { scene.remove(doorData.mesh); doors.splice(doors.indexOf(doorData), 1); setBlockIdAt(doorData.x, doorData.y, doorData.z, 0); setBlockIdAt(doorData.x, doorData.y + 1, doorData.z, 0); spawnParticles(doorData.x, doorData.y, doorData.z, 4, 15); spawnDroppedItem(doorData.x, doorData.y, doorData.z, 21); playSound('break'); triggerSave(); }
+} return;
+}
+if (ridingBoat || !currentTargetBlock) return;
+const gx = currentTargetBlock.pos.x, gy = currentTargetBlock.pos.y, gz = currentTargetBlock.pos.z, targetId = getBlockIdAt(gx, gy, gz);
+if(e.button === 0) {
+if(targetId > 0 && targetId !== 10 && !isWater(targetId)) {
+if (targetId === 5) {
+setBlockIdAt(gx, gy, gz, 0); onBlockDestroyed(gx, gy, gz); playSound('break');
+const tntEntity = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), createBlockMaterials(BLOCKS_BY_ID[5]));
+tntEntity.position.set(gx, gy, gz); tntEntity.userData = { isTNT: true, fuse: 2.0, vel: new THREE.Vector3(0,2,0) };
+scene.add(tntEntity); mobs.push(tntEntity);
+}
+else if (targetId === 24 || targetId === 25) { const bedIdx = beds.findIndex(b => (b.foot.x===gx && b.foot.y===gy && b.foot.z===gz) || (b.head.x===gx && b.head.y===gy && b.head.z===gz)); if (bedIdx !== -1) { const b = beds[bedIdx]; setBlockIdAt(b.foot.x, b.foot.y, b.foot.z, 0); setBlockIdAt(b.head.x, b.head.y, b.head.z, 0); onBlockDestroyed(b.foot.x, b.foot.y, b.foot.z); onBlockDestroyed(b.head.x, b.head.y, b.head.z); scene.remove(b.mesh); beds.splice(bedIdx, 1); spawnParticles(gx, gy, gz, 25, 15); spawnDroppedItem(gx, gy, gz, 25); playSound('break'); triggerSave(); } }
+else {
+if (targetId === 49) { const key = `${gx},${gy},${gz}`; if (chestData[key]) { chestData[key].forEach(item => { if (item) spawnDroppedItem(gx, gy, gz, item.id, null, item.count); }); delete chestData[key]; } }
+setBlockIdAt(gx, gy, gz, 0); onBlockDestroyed(gx, gy, gz); spawnParticles(gx, gy, gz, targetId, 15); if(!isCreative) spawnDroppedItem(gx, gy, gz, targetId); playSound('break'); triggerSave();
+}
+}
+} else if(e.button === 2) {
+if (targetId === 24 || targetId === 25) { customSpawnPoint = { x: gx, y: gy, z: gz }; playSound('eat'); if (isNight) { timeOfDay = 0; showActionText("ベッドで寝て朝になりました"); } else { showActionText("リスポーン地点を設定しました"); } triggerSave(); return; }
+if (targetId === 49) { const key = `${gx},${gy},${gz}`; if (!chestData[key]) chestData[key] = Array(27).fill(null); currentOpenChest = key; openChestScreen(); return; }
+const n = currentTargetBlock.normal; const tgtX = gx + n.x, tgtY = gy + n.y, tgtZ = gz + n.z;
+if (!activeItem) return;
+if (activeItem.id === 'boat') { const boatMesh = createBoatMesh(); boatMesh.position.set(tgtX, tgtY, tgtZ); boatMesh.rotation.y = camera.rotation.y; if(consumeActiveItem()) { scene.add(boatMesh); boats.push(boatMesh); playSound('place'); triggerSave(); } return; }
+if (activeItem.id === 'bed') {
+let fwd = new THREE.Vector3(); camera.getWorldDirection(fwd); let dx = 0, dz = 0; if (Math.abs(fwd.x) > Math.abs(fwd.z)) dx = Math.sign(fwd.x); else dz = Math.sign(fwd.z);
+const headX = tgtX + dx, headZ = tgtZ + dz, footId = getBlockIdAt(tgtX, tgtY, tgtZ), headId = getBlockIdAt(headX, tgtY, headZ), groundFoot = getBlockIdAt(tgtX, tgtY - 1, tgtZ), groundHead = getBlockIdAt(headX, tgtY - 1, headZ);
+if ((footId === 0 || isWater(footId)) && (headId === 0 || isWater(headId)) && isSolid(groundFoot) && isSolid(groundHead)) {
+if(consumeActiveItem()){ setBlockIdAt(tgtX, tgtY, tgtZ, 24); setBlockIdAt(headX, tgtY, headZ, 24); onBlockPlaced(tgtX, tgtY, tgtZ); onBlockPlaced(headX, tgtY, headZ); const bedMesh = createBedMesh(dx, dz); bedMesh.position.set(tgtX + dx/2, tgtY, tgtZ + dz/2); scene.add(bedMesh); beds.push({ foot: {x: tgtX, y: tgtY, z: tgtZ}, head: {x: headX, y: tgtY, z: headZ}, dx: dx, dz: dz, mesh: bedMesh }); playSound('place'); triggerSave(); }
+} return;
+}
+if (activeItem.id === 'water_bucket') { if (getBlockIdAt(tgtX, tgtY, tgtZ) === 0 || isWater(getBlockIdAt(tgtX, tgtY, tgtZ))) { if(consumeActiveItem()) { setBlockIdAt(tgtX, tgtY, tgtZ, 7); addWaterUpdate(tgtX, tgtY, tgtZ); playSound('place'); triggerSave(); } } return; }
+if (activeItem.id === 'door_item') {
+const upId = getBlockIdAt(tgtX, tgtY + 1, tgtZ);
+if ((getBlockIdAt(tgtX, tgtY, tgtZ) === 0 || isWater(getBlockIdAt(tgtX, tgtY, tgtZ))) && (upId === 0 || isWater(upId))) { let fwd = new THREE.Vector3(); camera.getWorldDirection(fwd); let angle = Math.atan2(fwd.x, fwd.z); let dir = Math.round(angle / (Math.PI/2)) % 4; if(dir < 0) dir += 4; if(consumeActiveItem()) { setBlockIdAt(tgtX, tgtY, tgtZ, 26); setBlockIdAt(tgtX, tgtY + 1, tgtZ, 26); onBlockPlaced(tgtX, tgtY, tgtZ); onBlockPlaced(tgtX, tgtY + 1, tgtZ); const doorGroup = createDoorMesh(dir);
+doorGroup.position.set(tgtX, tgtY, tgtZ); scene.add(doorGroup); doors.push({ x: tgtX, y: tgtY, z: tgtZ, dir: dir, open: false, mesh: doorGroup }); playSound('place'); triggerSave(); } } return;
+}
+if (activeItem.nonPlaceable) return;
+if (tgtX === Math.floor(camera.position.x) && (tgtY === Math.floor(camera.position.y) || tgtY === Math.floor(camera.position.y) - 1) && tgtZ === Math.floor(camera.position.z)) return;
+const tgtId = getBlockIdAt(tgtX, tgtY, tgtZ); if (tgtId === 0 || isWater(tgtId)) {
+if(consumeActiveItem()){ setBlockIdAt(tgtX, tgtY, tgtZ, activeItem.numId); onBlockPlaced(tgtX, tgtY, tgtZ); playSound('place'); triggerSave(); if (activeItem.id === 'chest') chestData[`${tgtX},${tgtY},${tgtZ}`] = Array(27).fill(null); }
+}
+}
+}
+function updateRaycasterLight() {
+const dir = new THREE.Vector3(); camera.getWorldDirection(dir); highlightBox.visible = false; currentTargetBlock = null; targetedBoat = null; targetedDoor = null; targetedMob = null;
+if (!ridingBoat) {
+let checkObjects = [...boats, ...doors.map(d => d.mesh), ...mobs]; const raycaster = new THREE.Raycaster(camera.position, dir, 0, 5), intersects = raycaster.intersectObjects(checkObjects, true);
+if (intersects.length > 0) {
+let obj = intersects[0].object; while(obj && !obj.userData.isBoat && !obj.userData.isDoor && !obj.userData.type && !obj.userData.isTNT && obj.parent) obj = obj.parent;
+if (obj && obj.userData.isBoat) { targetedBoat = obj; highlightBox.position.copy(targetedBoat.position); highlightBox.scale.set(1.4, 0.6, 1.8); highlightBox.visible = true; return; }
+if (obj && obj.userData.isDoor) { targetedDoor = obj; highlightBox.position.copy(targetedDoor.position); highlightBox.position.y += 0.5; highlightBox.scale.set(1.05, 2.05, 1.05); highlightBox.visible = true; return; }
+if (obj && (obj.userData.type || obj.userData.isTNT)) { targetedMob = obj; highlightBox.position.copy(targetedMob.position); let h = obj.userData.height || 1.0; highlightBox.position.y += h / 2; highlightBox.scale.set(0.8, h + 0.2, 0.8); highlightBox.visible = true; return; }
+}
+}
+highlightBox.scale.set(1.002, 1.002, 1.002); const pos = camera.position.clone();
+for (let i = 0; i < 40; i++) {
+pos.addScaledVector(dir, 0.15); const gx = Math.round(pos.x), gy = Math.round(pos.y), gz = Math.round(pos.z), id = getBlockIdAt(gx, gy, gz);
+if (id > 0 && !isWater(id)) {
+highlightBox.position.set(gx, gy, gz);
+if (id === 34) { highlightBox.scale.set(0.12, 0.62, 0.12); highlightBox.position.y -= 0.2; } else if (id === 51) { highlightBox.scale.set(0.8, 1.02, 0.12); } else highlightBox.scale.set(1.002, 1.002, 1.002);
+highlightBox.visible = true;
+const prevPos = pos.clone().addScaledVector(dir, -0.15); const nx = Math.abs(prevPos.x - gx) > 0.45 ? Math.sign(prevPos.x - gx) : 0, ny = Math.abs(prevPos.y - gy) > 0.45 ? Math.sign(prevPos.y - gy) : 0, nz = Math.abs(prevPos.z - gz) > 0.45 ? Math.sign(prevPos.z - gz) : 0; currentTargetBlock = { pos: new THREE.Vector3(gx, gy, gz), normal: new THREE.Vector3(nx, ny, nz) }; return;
+}
+}
+}
+function updateMobs(delta) {
+for (let i = mobs.length - 1; i >= 0; i--) {
+let m = mobs[i];
+if (m.userData.isTNT) {
+m.userData.fuse -= delta; let flash = Math.floor(m.userData.fuse * 10) % 2 === 0;
+if(Array.isArray(m.material)) m.material.forEach(mat => { if(mat && mat.emissive) mat.emissive.setHex(flash ? 0xaaaaaa : 0x000000); }); else if(m.material && m.material.emissive) m.material.emissive.setHex(flash ? 0xaaaaaa : 0x000000);
+let scale = 1.0 + (2.0 - m.userData.fuse) * 0.1; m.scale.setScalar(scale); m.userData.vel.y -= GRAVITY * delta; let nextY = m.position.y + m.userData.vel.y * delta;
+if(isSolid(getBlockIdAt(Math.round(m.position.x), Math.floor(nextY - 0.5), Math.round(m.position.z)))) { m.userData.vel.y = 0; m.position.y = Math.floor(nextY) + 0.5; } else m.position.y = nextY;
+if (m.userData.fuse <= 0) { createExplosion(Math.round(m.position.x), Math.round(m.position.y), Math.round(m.position.z), 4); scene.remove(m); mobs.splice(i, 1); } continue;
+}
+m.userData.stateTime -= delta;
+if (m.userData.stateTime <= 0) {
+if (m.userData.state === 'idle' || m.userData.state === 'flee') { m.userData.state = 'walk'; m.userData.stateTime = 1 + Math.random() * 3; m.userData.dir = Math.random() * Math.PI * 2; }
+else { m.userData.state = 'idle'; m.userData.stateTime = 1 + Math.random() * 2; }
+}
+let dist = m.position.distanceTo(camera.position); if (dist > 60) { scene.remove(m); mobs.splice(i, 1); continue; }
+
+if (m.userData.state !== 'flee' && (m.userData.type === 'zombie' || m.userData.type === 'creeper')) {
+let isRepelled = false;
+for (let t of nearbyTorchesList) { 
+    if (Math.sqrt((m.position.x-t.x)**2 + (m.position.y-t.y)**2 + (m.position.z-t.z)**2) < 6) { 
+        m.userData.state = 'flee'; m.userData.stateTime = 2.0; m.userData.dir = Math.atan2(m.position.x - t.x, m.position.z - t.z); isRepelled = true; break; 
+    } 
+}
+if (!isRepelled && dist < 15 && health > 0 && !isCreative) { m.userData.state = 'walk'; m.userData.dir = Math.atan2(camera.position.x - m.position.x, camera.position.z - m.position.z); }
+}
+let speed = 0;
+if (m.userData.state === 'walk') { speed = (m.userData.type === 'zombie' || m.userData.type === 'creeper') ? 3.0 : 1.5; if (m.userData.type === 'creeper' && dist < 3.5) speed = 0; }
+else if (m.userData.state === 'flee') speed = 4.0;
+
+m.userData.vel.x = Math.sin(m.userData.dir) * speed; m.userData.vel.z = Math.cos(m.userData.dir) * speed;
+if(speed > 0) { let tRot = m.userData.dir, diff = tRot - m.rotation.y; while(diff < -Math.PI) diff += Math.PI * 2; while(diff > Math.PI) diff -= Math.PI * 2; m.rotation.y += diff * 5 * delta; }
+
+let nextX = m.position.x + m.userData.vel.x * delta, nextZ = m.position.z + m.userData.vel.z * delta;
+let cY = Math.floor(m.position.y + 0.1);
+let canJumpMob = isSolid(getBlockIdAt(Math.round(m.position.x), Math.floor(m.position.y - 0.1), Math.round(m.position.z))) && m.userData.vel.y <= 0;
+
+let blockX = getBlockIdAt(Math.round(nextX), cY, Math.round(m.position.z)); let blockX_up = getBlockIdAt(Math.round(nextX), cY+1, Math.round(m.position.z));
+let isWaterX = isWater(blockX) || isWater(blockX_up);
+if (isSolid(blockX) || isSolid(blockX_up) || isWaterX) { if (canJumpMob && !isWaterX) m.userData.vel.y = 7.0; m.userData.vel.x = 0; } else m.position.x = nextX;
+
+let blockZ = getBlockIdAt(Math.round(m.position.x), cY, Math.round(nextZ)); let blockZ_up = getBlockIdAt(Math.round(m.position.x), cY+1, Math.round(nextZ));
+let isWaterZ = isWater(blockZ) || isWater(blockZ_up);
+if (isSolid(blockZ) || isSolid(blockZ_up) || isWaterZ) { if (canJumpMob && !isWaterZ) m.userData.vel.y = 7.0; m.userData.vel.z = 0; } else m.position.z = nextZ;
+
+// 前方の足元が水なら回れ右して避ける
+let lookX = m.position.x + Math.sin(m.userData.dir) * 1.0; let lookZ = m.position.z + Math.cos(m.userData.dir) * 1.0;
+let lookFootId = getBlockIdAt(Math.round(lookX), Math.floor(m.position.y - 0.5), Math.round(lookZ));
+let lookBodyId = getBlockIdAt(Math.round(lookX), Math.floor(m.position.y), Math.round(lookZ));
+if (m.userData.state !== 'flee' && (isWater(lookFootId) || isWater(lookBodyId))) { m.userData.dir = (m.userData.dir + Math.PI + (Math.random() - 0.5)) % (Math.PI * 2); m.userData.vel.x = 0; m.userData.vel.z = 0; }
+
+m.userData.vel.y -= GRAVITY * delta;
+let nextY = m.position.y + m.userData.vel.y * delta;
+let mx = Math.round(m.position.x); let mz = Math.round(m.position.z);
+
+// 水流押し流し
+let myBodyId = getBlockIdAt(mx, Math.floor(m.position.y), mz);
+if (isWater(myBodyId)) {
+    let flowDir = getWaterFlowDir(mx, Math.floor(m.position.y), mz);
+    m.position.x += flowDir.x * 2.0 * delta; m.position.z += flowDir.z * 2.0 * delta;
+}
+
+if (m.userData.vel.y < 0) {
+    let gY = -1; 
+    for(let y = Math.floor(m.position.y)+1; y >= Math.floor(m.position.y)-2; y--) { 
+        if(isSolid(getBlockIdAt(mx, y, mz))) { gY = y; break; } 
+    }
+    // メッシュの原点はY=0で中心基準のため、ブロックの上面(gY+0.5)に着地させる
+    if (gY !== -1 && nextY <= gY + 0.5) { m.position.y = gY + 0.5; m.userData.vel.y = 0; } else m.position.y = nextY;
+} else m.position.y = nextY;
+
+if (m.userData.type === 'creeper' && dist < 3.0 && health > 0 && gameState === 'playing' && !isCreative) {
+if (!m.userData.fuse) m.userData.fuse = 1.5; m.userData.fuse -= delta; let flash = Math.floor(m.userData.fuse * 10) % 2 === 0;
+m.children.forEach(c => { if(c.material) { if(Array.isArray(c.material)) c.material.forEach(mat => { if(mat.emissive) mat.emissive.setHex(flash ? 0xffffff : 0x000000); }); else if(c.material.emissive) c.material.emissive.setHex(flash ? 0xffffff : 0x000000); } });
+let scale = 1.0 + (1.5 - m.userData.fuse) * 0.3; m.scale.setScalar(scale);
+if (m.userData.fuse <= 0) { createExplosion(Math.round(m.position.x), Math.round(m.position.y), Math.round(m.position.z), 4); scene.remove(m); mobs.splice(i, 1); continue; }
+} else if (m.userData.type === 'creeper') {
+m.userData.fuse = null; m.scale.setScalar(1.0); m.children.forEach(c => { if(c.material) { if(Array.isArray(c.material)) c.material.forEach(mat => { if(mat.emissive) mat.emissive.setHex(0x000000); }); else if(c.material.emissive) c.material.emissive.setHex(0x000000); } });
+}
+if (m.userData.type === 'zombie' && dist < 2.0 && health > 0 && gameState === 'playing' && !isCreative) { if (!m.userData.atkC || m.userData.atkC <= 0) { takeDamage(2); m.userData.atkC = 1.0; } } if (m.userData.atkC) m.userData.atkC -= delta;
+if (m.position.y < -20) { scene.remove(m); mobs.splice(i, 1); }
+}
+}
+function updatePointLights() {
+let px = camera.position.x, py = camera.position.y, pz = camera.position.z; let nearbyTorches = [];
+for (let str of activeTorches) {
+let parts = str.split(','), tx = parseInt(parts[0]), ty = parseInt(parts[1]), tz = parseInt(parts[2]), distSq = (tx - px)**2 + (ty - py)**2 + (tz - pz)**2;
+if (distSq < 600) { let dy = py - ty; if (dy > 3 && isSolid(getBlockIdAt(tx, ty + 1, tz)) && isSolid(getBlockIdAt(tx, ty + 2, tz))) continue; if (dy < -3 && isSolid(getBlockIdAt(tx, ty - 1, tz)) && isSolid(getBlockIdAt(tx, ty - 2, tz))) continue; nearbyTorches.push({x: tx, y: ty, z: tz, d: distSq}); }
+} nearbyTorches.sort((a, b) => a.d - b.d); nearbyTorchesList = nearbyTorches;
+for(let i=0; i<MAX_LIGHTS; i++) { if(i < nearbyTorches.length) { lightPool[i].position.set(nearbyTorches[i].x, nearbyTorches[i].y, nearbyTorches[i].z); lightPool[i].intensity = 1.2; } else lightPool[i].intensity = 0; }
+}
+
+function processWaterQueue() {
+    if (waterUpdateQueue.size === 0) return;
+    let updates = []; let toRemove = []; let count = 0;
+    
+    let currentQueue = Array.from(waterUpdateQueue);
+    for (let key of currentQueue) {
+        if (count++ > 50) break; // 1フレームあたりの処理数を制限し、軽量化
+        toRemove.push(key);
+        let [x, y, z] = key.split(',').map(Number);
+        let id = getBlockIdAt(x, y, z);
+        
+        if (id === 0) {
+            let minLvl = 8;
+            let dirs = [[1,0,0], [-1,0,0], [0,0,1], [0,0,-1]];
+            for (let d of dirs) {
+                let aId = getBlockIdAt(x + d[0], y, z + d[2]);
+                if (isWater(aId)) {
+                    let lvl = getWaterLevel(aId);
+                    if (lvl < minLvl) minLvl = lvl;
+                }
+            }
+            let upId = getBlockIdAt(x, y + 1, z);
+            if (isWater(upId)) minLvl = 0;
+            if (minLvl < 7) updates.push({x, y, z, id: 51 + minLvl + 1});
+        } else if (isWater(id)) {
+            if (id === 7) {
+                let downId = getBlockIdAt(x, y - 1, z);
+                if (downId === 0) addWaterUpdate(x, y - 1, z);
+                else if (isSolid(downId)) {
+                    let dirs = [[1,0,0], [-1,0,0], [0,0,1], [0,0,-1]];
+                    dirs.forEach(d => { if (getBlockIdAt(x+d[0], y, z+d[2]) === 0) addWaterUpdate(x+d[0], y, z+d[2]); });
+                }
+            } else {
+                let minLvl = 8;
+                let dirs = [[1,0,0], [-1,0,0], [0,0,1], [0,0,-1]];
+                for (let d of dirs) {
+                    let aId = getBlockIdAt(x + d[0], y, z + d[2]);
+                    if (isWater(aId)) {
+                        let lvl = getWaterLevel(aId);
+                        if (lvl < minLvl) minLvl = lvl;
+                    }
+                }
+                let upId = getBlockIdAt(x, y + 1, z);
+                if (isWater(upId)) minLvl = 0;
+                
+                let expectedLvl = minLvl + 1;
+                let currentLvl = getWaterLevel(id);
+                
+                if (expectedLvl > 7) {
+                    updates.push({x, y, z, id: 0}); // 消滅
+                    dirs.forEach(d => { if(isWater(getBlockIdAt(x+d[0],y,z+d[2]))) addWaterUpdate(x+d[0],y,z+d[2]); });
+                    if(isWater(getBlockIdAt(x,y-1,z))) addWaterUpdate(x,y-1,z);
+                } else if (expectedLvl !== currentLvl) {
+                    updates.push({x, y, z, id: 51 + expectedLvl});
+                    dirs.forEach(d => addWaterUpdate(x+d[0],y,z+d[2]));
+                    addWaterUpdate(x,y-1,z);
+                } else {
+                    let downId = getBlockIdAt(x, y - 1, z);
+                    if (downId === 0) addWaterUpdate(x, y - 1, z);
+                    else if (isSolid(downId) && currentLvl < 7) {
+                        dirs.forEach(d => { if (getBlockIdAt(x+d[0], y, z+d[2]) === 0) addWaterUpdate(x+d[0], y, z+d[2]); });
+                    }
+                }
+            }
+        }
+    }
+    toRemove.forEach(k => waterUpdateQueue.delete(k));
+    updates.forEach(u => {
+        if (getBlockIdAt(u.x, u.y, u.z) !== u.id) {
+            setBlockIdAt(u.x, u.y, u.z, u.id);
+            addWaterUpdate(u.x, u.y, u.z);
+            let dirs = [[1,0,0], [-1,0,0], [0,-1,0], [0,0,1], [0,0,-1]];
+            dirs.forEach(d => addWaterUpdate(u.x+d[0], u.y+d[1], u.z+d[2]));
+        }
+    });
+}
+
+function animate() {
+requestAnimationFrame(animate); const delta = Math.min(clock.getDelta(), 0.05);
+frames++; if (performance.now() - lastTime >= 1000) { document.getElementById('fps-label').innerText = frames; frames = 0; lastTime = performance.now(); }
+document.getElementById('pos-x').innerText = Math.floor(camera.position.x); document.getElementById('pos-y').innerText = Math.floor(camera.position.y); document.getElementById('pos-z').innerText = Math.floor(camera.position.z);
+const cx = Math.floor(camera.position.x / CHUNK_SIZE), cz = Math.floor(camera.position.z / CHUNK_SIZE);
+if (cx !== lastChunkX || cz !== lastChunkZ) {
+lastChunkX = cx; lastChunkZ = cz;
+for(let x = -RENDER_DIST - 1; x <= RENDER_DIST + 1; x++) for(let z = -RENDER_DIST - 1; z <= RENDER_DIST + 1; z++) { const tx = cx + x, tz = cz + z; if(!chunks.has(`${tx},${tz}`) && !chunkQueue.some(q => q.x === tx && q.z === tz)) chunkQueue.push({x: tx, z: tz}); }
+chunkQueue.sort((a,b) => ((a.x - cx)**2 + (a.z - cz)**2) - ((b.x - cx)**2 + (b.z - cz)**2)); needsWorldUpdate = true;
+}
+if (chunkQueue.length > 0) { const t0 = performance.now(); let generated = false; while(chunkQueue.length > 0 && performance.now() - t0 < 8) { const t = chunkQueue.shift(); generateChunk(t.x, t.z); generated = true; } if(generated) needsWorldUpdate = true; }
+if (needsWorldUpdate && chunkQueue.length === 0) updateWorldMeshes();
+if (frames % 10 === 0) updatePointLights();
+
+processWaterQueue();
+updateClouds(delta); updateRain(delta); updateTimeAndWeather(delta); updateDroppedItems(delta);
+if (spawnInvincibility > 0) spawnInvincibility -= delta;
+if (gameState === 'title') camera.rotation.y -= 0.0015;
+if(document.pointerLockElement && gameState === 'playing') {
+camera.rotation.z = 0; updateRaycasterLight(); updateMobs(delta);
+mobSpawnTimer += delta;
+if (mobSpawnTimer > 2.0) {
+mobSpawnTimer = 0;
+if (mobs.length < 15) {
+for(let t=0; t<2; t++) {
+const angle = Math.random() * Math.PI * 2; const dist = 10 + Math.random() * 15;
+const sx = Math.round(camera.position.x + Math.cos(angle) * dist); const sz = Math.round(camera.position.z + Math.sin(angle) * dist);
+if (chunks.has(`${Math.floor(sx/CHUNK_SIZE)},${Math.floor(sz/CHUNK_SIZE)}`)) {
+let sy = -1; for (let y = CHUNK_HEIGHT - 1; y > WATER_LEVEL; y--) { const id = getBlockIdAt(sx, y, sz); if (isSolid(id) && id !== 8 && id !== 4) { sy = y + 1; break; } }
+if (sy !== -1) {
+const topId = getBlockIdAt(sx, sy - 1, sz); let type = ''; let isCave = false;
+for(let checkY = sy + 1; checkY <= sy + 10 && checkY < CHUNK_HEIGHT; checkY++) { const cid = getBlockIdAt(sx, checkY, sz); if(isSolid(cid) && cid !== 8 && cid !== 4 && cid !== 6) { isCave = true; break; } }
+if (!isWater(topId)) {
+if (isNight || isCave) type = (Math.random() > 0.5) ? 'zombie' : 'creeper'; else if (topId === 1 || topId === 19 || topId === 11 || topId === 3) type = (Math.random() > 0.5) ? 'sheep' : 'pig';
+if (type !== '') { const mob = createMobMesh(type); mob.position.set(sx, sy, sz); scene.add(mob); mobs.push(mob); }
+}
+}
+}
+}
+}
+}
+if (ridingBoat) {
+if (isSSprint) { ridingBoat = null; camera.position.y += 1.0; velocity.y = 5.0; isSSprint = false; }
+else {
+const dir = new THREE.Vector3(); camera.getWorldDirection(dir); const fwd = new THREE.Vector3(dir.x, 0, dir.z).normalize(), right = new THREE.Vector3(dir.z, 0, -dir.x).normalize();
+let accelF = 0, accelR = 0; if(moveF) accelF = 25.0; if(moveB) accelF = -8.0; if(moveL) accelR = -15.0; if(moveR) accelR = 15.0;
+if (!ridingBoat.userData.vel) ridingBoat.userData.vel = new THREE.Vector3();
+ridingBoat.userData.vel.x += (fwd.x * accelF + right.x * accelR - ridingBoat.userData.vel.x) * 3 * delta; ridingBoat.userData.vel.z += (fwd.z * accelF + right.z * accelR - ridingBoat.userData.vel.z) * 3 * delta;
+const moveX = ridingBoat.userData.vel.x * delta, moveZ = ridingBoat.userData.vel.z * delta;
+if (ridingBoat.userData.vel.lengthSq() > 0.1 && (moveF || moveB || moveL || moveR)) ridingBoat.rotation.y = Math.atan2(ridingBoat.userData.vel.x, ridingBoat.userData.vel.z);
+const nextX = ridingBoat.position.x + moveX, nextZ = ridingBoat.position.z + moveZ, checkY = Math.floor(ridingBoat.position.y + 0.5);
+if (!isSolid(getBlockIdAt(Math.round(nextX), checkY, Math.round(nextZ)))) { ridingBoat.position.x = nextX; ridingBoat.position.z = nextZ; } else { ridingBoat.userData.vel.set(0,0,0); }
+const rX = Math.round(ridingBoat.position.x), rZ = Math.round(ridingBoat.position.z), rY = Math.floor(ridingBoat.position.y);
+if (isWater(getBlockIdAt(rX, rY, rZ)) || isWater(getBlockIdAt(rX, rY - 1, rZ)) || isWater(getBlockIdAt(rX, WATER_LEVEL, rZ))) { ridingBoat.position.y += (WATER_LEVEL + 0.3 - ridingBoat.position.y) * 5 * delta; }
+else { ridingBoat.position.y -= GRAVITY * 0.5 * delta; if (isSolid(getBlockIdAt(rX, Math.floor(ridingBoat.position.y), rZ))) { ridingBoat.position.y = Math.floor(ridingBoat.position.y) + 1; ridingBoat.userData.vel.multiplyScalar(0.7); } }
+if (ridingBoat.position.y < -60 && !isCreative) takeDamage(100); camera.position.set(ridingBoat.position.x, ridingBoat.position.y + 0.8, ridingBoat.position.z);
+}
+} else if (isFlying) {
+velocity.y = 0; maxFallSpeed = 0; let currentSpeed = 15.0 * speedMultiplier; if (isSSprint) currentSpeed *= 2.0;
+const speed = currentSpeed * delta, moveDir = new THREE.Vector3(); if(moveF) moveDir.z -= 1; if(moveB) moveDir.z += 1; if(moveL) moveDir.x -= 1; if(moveR) moveDir.x += 1;
+if(moveDir.length() > 0) { moveDir.normalize(); const angle = camera.rotation.y; camera.position.x += (moveDir.x * Math.cos(angle) + moveDir.z * Math.sin(angle)) * speed; camera.position.z += (moveDir.z * Math.cos(angle) - moveDir.x * Math.sin(angle)) * speed; }
+if(jumpPressed) camera.position.y += speed; if(isSSprint) camera.position.y -= speed;
+} else {
+const headX = Math.round(camera.position.x), headY = Math.floor(camera.position.y), headZ = Math.round(camera.position.z), footYObj = Math.floor(camera.position.y - PLAYER_HEIGHT);
+inWater = isWater(getBlockIdAt(headX, headY, headZ)); const feetInWater = isWater(getBlockIdAt(headX, footYObj, headZ)) || inWater;
+const onLadder = (getBlockIdAt(headX, headY, headZ) === 51) || (getBlockIdAt(headX, footYObj, headZ) === 51);
+if (onLadder) { velocity.y = 0; if (moveF) velocity.y = 4.0; else if (moveB) velocity.y = -4.0; maxFallSpeed = 0; canJump = true; breath = maxBreath; drownTimer = 0; } 
+else if (inWater) { velocity.y -= GRAVITY * 0.1 * delta; if (jumpPressed) velocity.y += 10.0 * delta; velocity.y = Math.max(-3.0, Math.min(velocity.y, 3.0)); if (scene.fog) { scene.fog.near = 1; scene.fog.far = 15; } breath -= delta; if (breath <= 0 && !isCreative) { breath = 0; drownTimer += delta; if (drownTimer >= 1.0) { takeDamage(1); drownTimer = 0; } } } 
+else { velocity.y -= GRAVITY * delta; if (scene.fog) { scene.fog.near = 10; scene.fog.far = RENDER_DIST * CHUNK_SIZE + 8; } breath = maxBreath; drownTimer = 0; }
+updateBreathUI(); if (feetInWater) maxFallSpeed = 0;
+let currentSpeed = inWater ? 3.0 : 6.0 * speedMultiplier; if (isSSprint && !inWater) currentSpeed *= 1.4;
+const speed = currentSpeed * delta, moveDir = new THREE.Vector3(); if(moveF) moveDir.z -= 1; if(moveB) moveDir.z += 1; if(moveL) moveDir.x -= 1; if(moveR) moveDir.x += 1;
+
+// 水流押し流し (プレイヤー)
+if (isWater(getBlockIdAt(headX, footYObj, headZ))) {
+    let flowDir = getWaterFlowDir(headX, footYObj, headZ);
+    camera.position.x += flowDir.x * 2.0 * delta;
+    camera.position.z += flowDir.z * 2.0 * delta;
+}
+
+const r = 0.3, playerFeetY = camera.position.y - PLAYER_HEIGHT, footH = Math.round(playerFeetY + 0.05), bodyH = Math.round(playerFeetY + 0.8), headH = Math.round(playerFeetY + 1.5);
+if(moveDir.length() > 0) {
+moveDir.normalize(); const angle = camera.rotation.y, worldX = (moveDir.x * Math.cos(angle) + moveDir.z * Math.sin(angle)) * speed, worldZ = (moveDir.z * Math.cos(angle) - moveDir.x * Math.sin(angle)) * speed;
+if (inWater && moveF) { const camDir = new THREE.Vector3(); camera.getWorldDirection(camDir); velocity.y += camDir.y * 10.0 * delta; }
+const curX = Math.round(camera.position.x), curZ = Math.round(camera.position.z), checkX = Math.round(camera.position.x + worldX + Math.sign(worldX)*r);
+if (!isSolid(getBlockIdAt(checkX, footH, curZ)) && !isSolid(getBlockIdAt(checkX, bodyH, curZ)) && !isSolid(getBlockIdAt(checkX, headH, curZ))) { camera.position.x += worldX; }
+else if (canJump && isSolid(getBlockIdAt(checkX, footH, curZ)) && !isSolid(getBlockIdAt(checkX, footH + 1, curZ)) && !isSolid(getBlockIdAt(checkX, headH + 1, curZ)) && !isSolid(getBlockIdAt(curX, headH + 1, curZ))) { camera.position.y += 1.05; camera.position.x += worldX; }
+const checkZ = Math.round(camera.position.z + worldZ + Math.sign(worldZ)*r), newCurX = Math.round(camera.position.x);
+if (!isSolid(getBlockIdAt(newCurX, footH, checkZ)) && !isSolid(getBlockIdAt(newCurX, bodyH, checkZ)) && !isSolid(getBlockIdAt(newCurX, headH, checkZ))) { camera.position.z += worldZ; }
+else if (canJump && isSolid(getBlockIdAt(newCurX, footH, checkZ)) && !isSolid(getBlockIdAt(newCurX, footH + 1, checkZ)) && !isSolid(getBlockIdAt(newCurX, headH + 1, checkZ)) && !isSolid(getBlockIdAt(newCurX, headH + 1, curZ))) { camera.position.y += 1.05; camera.position.z += worldZ; }
+}
+if (velocity.y < 0) maxFallSpeed = Math.min(maxFallSpeed, velocity.y); camera.position.y += velocity.y * delta;
+const gx = Math.round(camera.position.x), gz = Math.round(camera.position.z); let groundY = -1, footBlockY = Math.round(playerFeetY);
+for(let y = footBlockY + 1; y >= footBlockY - 2; y--) { if(isSolid(getBlockIdAt(gx, y, gz))) { groundY = y; break; } }
+const ground = groundY !== -1 ? (groundY + 0.5 + PLAYER_HEIGHT) : -999;
+if(camera.position.y <= ground + 0.02 && groundY !== -1) {
+camera.position.y = ground; if (velocity.y < 0 && maxFallSpeed < -14 && !feetInWater && !isCreative && spawnInvincibility <= 0) { const damage = Math.floor((Math.abs(maxFallSpeed) - 12) / 3); if (damage > 0) takeDamage(damage); }
+maxFallSpeed = 0; velocity.y = 0; canJump = true;
+} else canJump = false;
+let headTopY = Math.round(playerFeetY + PLAYER_HEIGHT + 0.1); if (velocity.y > 0 && isSolid(getBlockIdAt(gx, headTopY, gz))) velocity.y = 0;
+}
+document.getElementById('biome-label').innerText = currentBiomeName;
+if (camera.position.y < -60 && !isCreative) takeDamage(100);
+} else if (gameState === 'dead') {
+velocity.y -= GRAVITY * delta; camera.position.y += velocity.y * delta; if (camera.userData.targetZ) camera.rotation.z += (camera.userData.targetZ - camera.rotation.z) * 3 * delta;
+const gx = Math.round(camera.position.x), gz = Math.round(camera.position.z); let groundY = -1, footBase = Math.round(camera.position.y - PLAYER_HEIGHT); for(let y = footBase + 1; y >= footBase - 2; y--) { if(isSolid(getBlockIdAt(gx, y, gz))) { groundY = y; break; } }
+const ground = groundY !== -1 ? (groundY + 0.5 + PLAYER_HEIGHT * 0.2) : -999; if(camera.position.y < ground && groundY !== -1) { camera.position.y = ground; velocity.y = 0; }
+}
+for (let i = particles.length - 1; i >= 0; i--) {
+const p = particles[i]; p.position.add(p.userData.velocity.clone().multiplyScalar(delta));
+if (p.userData.isSmoke) { p.userData.velocity.x *= 0.95; p.userData.velocity.z *= 0.95; p.userData.velocity.y *= 0.98; p.material.opacity = Math.max(0, p.userData.life / 2.0); const scale = 1.0 + (1.5 - p.userData.life * 0.5); p.scale.setScalar(scale); }
+else { p.userData.velocity.y -= GRAVITY * 0.5 * delta; p.scale.setScalar(Math.max(0, p.userData.life * 2)); }
+p.userData.life -= delta; if (p.userData.life <= 0) { scene.remove(p); particles.splice(i, 1); }
+}
+renderer.render(scene, camera);
+}
+window.onload = init;
+window.onresize = () => { camera.aspect = window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); };
+</script>
+</body>
+</html>
